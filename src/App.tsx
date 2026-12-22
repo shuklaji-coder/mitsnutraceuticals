@@ -6,6 +6,7 @@ import { EnquiryProvider } from './context/EnquiryContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { FloatingChatbot } from './components/FloatingChatbot';
+import { Preloader } from './components/Preloader';
 import { HomePage } from './pages/HomePage';
 import { PhaseTwoPlaceholder } from './pages/PhaseTwoPlaceholder';
 
@@ -97,6 +98,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <EnquiryProvider>
+        <Preloader />
         <BrowserRouter>
           <div className="flex min-h-screen flex-col bg-[#F7F4ED] text-[#14201B]">
             <Navbar />
