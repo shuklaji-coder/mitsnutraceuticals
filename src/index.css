@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  --color-forest: #0F3D2E;
+  --color-forest-deep: #0A2A20;
+  --color-ivory: #F7F4ED;
+  --color-ivory-warm: #EFEAE0;
+  --color-ink: #14201B;
+  --color-ink-muted: #46544E;
+  --color-gold: #B8934A;
+  --color-sage: #DCE5DC;
+  --color-sage-soft: #EBF0EB;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    background-color: #F7F4ED;
+    color: #14201B;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+  }
+
+  html {
+    scroll-behavior: auto;
+    background-color: #F7F4ED;
+  }
+
+  h1, h2, h3, h4, .font-editorial {
+    font-family: "Fraunces", Georgia, serif;
+    letter-spacing: -0.02em;
+  }
+
+  /* Custom focus ring for WCAG AA keyboard accessibility */
+  :focus-visible {
+    outline: 2px solid #0F3D2E;
+    outline-offset: 3px;
+  }
+}
+
+/* Soft editorial shadows & hairline surface utilities */
+.editorial-card {
+  border-radius: 20px;
+  border: 1px solid rgba(20, 32, 27, 0.1);
+  box-shadow: 0 8px 30px -12px rgba(15, 61, 46, 0.08);
+}
+
+.editorial-card-dark {
+  border-radius: 20px;
+  border: 1px solid rgba(247, 244, 237, 0.14);
+  box-shadow: 0 12px 36px -14px rgba(0, 0, 0, 0.28);
+}
+
+/* Hide scrollbars gently on horizontal product rail while keeping keyboard/wheel usability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
