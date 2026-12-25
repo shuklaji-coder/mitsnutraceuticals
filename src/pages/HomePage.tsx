@@ -4,7 +4,6 @@ import { EDITORIAL_EASE } from '../components/MotionPrimitives';
 import { HeroSection } from '../components/home/HeroSection';
 import { CertificationStrip } from '../components/home/CertificationStrip';
 import { PortfolioShowcaseSection } from '../components/home/PortfolioShowcaseSection';
-import { ShopByNeedBento } from '../components/home/ShopByNeedBento';
 import { FeaturedProductsCarousel } from '../components/home/FeaturedProductsCarousel';
 import { StorySection } from '../components/home/StorySection';
 import { QualityStickySection } from '../components/home/QualityStickySection';
@@ -24,7 +23,6 @@ export const HomePage: React.FC = () => {
       <CertificationStrip />
       <PortfolioShowcaseSection />
       <FeaturedProductsCarousel />
-      <ShopByNeedBento />
       <StorySection />
       <QualityStickySection />
       <HealthcareEnquiryBand />

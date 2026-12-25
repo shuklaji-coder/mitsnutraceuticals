@@ -16,10 +16,11 @@ import {
   CERTIFICATIONS,
   COMPANY_INFO,
   PRODUCT_CATEGORIES,
-  PRODUCTS,
   QUALITY_STEPS,
   Product,
 } from '../data/mitsData';
+import { useCatalog } from '../context/CatalogContext';
+import { useAuth } from '../context/AuthContext';
 import { useEnquiry } from '../context/EnquiryContext';
 import { EDITORIAL_EASE } from './MotionPrimitives';
 
@@ -47,7 +48,10 @@ function formatTime(): string {
   return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function buildBotReply(rawQuery: string): Omit<ChatMessage, 'id' | 'sender' | 'timestamp'> {
+function buildBotReply(
+  rawQuery: string,
+  catalogProducts: Product[],
+): Omit<ChatMessage, 'id' | 'sender' | 'timestamp'> {
   const q = rawQuery.trim().toLowerCase();
 
   // Category picker request
@@ -81,7 +85,7 @@ function buildBotReply(rawQuery: string): Omit<ChatMessage, 'id' | 'sender' | 't
   }
 
   // Exact or partial product match (English + common ingredient/need synonyms)
-  const matchedProducts = PRODUCTS.filter((p) => {
+  const matchedProducts = catalogProducts.filter((p) => {
     const normalizedName = p.name.toLowerCase();
     const normalizedSlug = p.slug.toLowerCase();
     const tokens = normalizedName.split(/[\s-]+/).filter((t) => t.length >= 2);
@@ -126,7 +130,7 @@ function buildBotReply(rawQuery: string): Omit<ChatMessage, 'id' | 'sender' | 't
   );
 
   if (matchedCats.length > 0) {
-    const catProducts = PRODUCTS.filter((p) =>
+    const catProducts = catalogProducts.filter((p) =>
       matchedCats.some((c) => c.id === p.categoryId),
     );
     return {
@@ -143,9 +147,9 @@ function buildBotReply(rawQuery: string): Omit<ChatMessage, 'id' | 'sender' | 't
   // All products overview
   if (/\b(all|product|products|range|catalog|catalogue|list|15|mitspro|kya kya)\b/.test(q)) {
     return {
-      text: `Mits Nutraceuticals offers 15 clinical & daily nutrition formulations across 7 categories. Pick any category below or tap a featured formulation to enquire:`,
+      text: `Mits Nutraceuticals offers ${catalogProducts.length} clinical & daily nutrition formulations across 7 categories. Pick any category below or tap a featured formulation to enquire:`,
       showCategoryPicker: true,
-      matchedProducts: PRODUCTS.filter((p) => p.featured).slice(0, 4),
+      matchedProducts: catalogProducts.filter((p) => p.featured).slice(0, 4),
     };
   }
 
@@ -188,7 +192,7 @@ function buildBotReply(rawQuery: string): Omit<ChatMessage, 'id' | 'sender' | 't
 
   // Default helpful fallback
   return {
-    text: `I can share verified details about Mits Nutraceuticals (Est. 2013): all 15 products, 7 categories, certifications, 4 quality stages, or our Vasai (W) contact details.\n\nChoose a category or type a product name like "MITSPRO RENAL" or "PRIMIMOM":`,
+    text: `I can share verified details about Mits Nutraceuticals (Est. 2013): all ${catalogProducts.length} products, 7 categories, certifications, 4 quality stages, or our Vasai (W) contact details.\n\nChoose a category or type a product name like "MITSPRO RENAL" or "PRIMIMOM":`,
     showCategoryPicker: true,
   };
 }
@@ -211,6 +215,8 @@ export const FloatingChatbot: React.FC = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const typingTimerRef = useRef<number | null>(null);
   const { addItem, hasItem, totalCount } = useEnquiry();
+  const { user } = useAuth();
+  const { products } = useCatalog();
 
   useEffect(() => {
     if (!open) return;
@@ -255,7 +261,7 @@ export const FloatingChatbot: React.FC = () => {
 
     const delay = prefersReduced ? 0 : 260;
     typingTimerRef.current = window.setTimeout(() => {
-      const reply = buildBotReply(trimmed);
+      const reply = buildBotReply(trimmed, products);
       const botMsg: ChatMessage = {
         id: `b-${Date.now() + 1}`,
         sender: 'bot',
@@ -333,7 +339,7 @@ export const FloatingChatbot: React.FC = () => {
                 aria-hidden="true"
                 className="pointer-events-none absolute right-[64px] hidden whitespace-nowrap rounded-full border border-[#14201B]/12 bg-[#0F3D2E] px-3.5 py-1.5 text-xs font-medium text-[#F7F4ED] opacity-0 shadow-lg transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 sm:block sm:translate-x-2"
               >
-                Ask Mits Assistant · 15 Products
+                Ask Mits Assistant · {products.length} Products
               </span>
             </>
           )}
@@ -413,7 +419,8 @@ export const FloatingChatbot: React.FC = () => {
             {/* Messages Area */}
             <div
               ref={scrollRef}
-              className="flex-1 space-y-3.5 overflow-y-auto bg-[#F7F4ED] p-3.5 sm:p-4"
+              data-lenis-prevent
+              className="flex-1 space-y-3.5 overflow-y-auto overscroll-contain bg-[#F7F4ED] p-3.5 sm:p-4"
             >
               {messages.map((msg) => {
                 const isBot = msg.sender === 'bot';
@@ -491,7 +498,7 @@ export const FloatingChatbot: React.FC = () => {
                                     {prod.name}
                                   </span>
                                   <span className="shrink-0 rounded-full bg-[#EFEAE0] px-1.5 py-0.5 text-[9px] font-medium text-[#0F3D2E]">
-                                    {prod.categoryName}
+                                    ₹{prod.price.toLocaleString('en-IN')}
                                   </span>
                                 </div>
                                 <p className="mt-0.5 truncate text-[11px] text-[#46544E]">
@@ -508,7 +515,10 @@ export const FloatingChatbot: React.FC = () => {
                               <div className="flex shrink-0 items-center gap-1">
                                 <button
                                   type="button"
-                                  onClick={() => addItem(prod)}
+                                  onClick={() => {
+                                    if (!user) setOpen(false);
+                                    addItem(prod);
+                                  }}
                                   aria-label={
                                     added
                                       ? `${prod.name} in enquiry list`
@@ -528,7 +538,7 @@ export const FloatingChatbot: React.FC = () => {
                                   ) : (
                                     <>
                                       <Plus className="h-3 w-3" aria-hidden="true" />
-                                      <span>Enquire</span>
+                                      <span>Add to Cart</span>
                                     </>
                                   )}
                                 </button>

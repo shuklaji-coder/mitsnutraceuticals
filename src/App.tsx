@@ -2,43 +2,39 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import Lenis from 'lenis';
+import { CatalogProvider } from './context/CatalogContext';
+import { AuthProvider } from './context/AuthContext';
 import { EnquiryProvider } from './context/EnquiryContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { FloatingChatbot } from './components/FloatingChatbot';
 import { Preloader } from './components/Preloader';
 import { HomePage } from './pages/HomePage';
+import { ProductsPage } from './pages/ProductsPage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
+import { EnquiryPage } from './pages/EnquiryPage';
+import { LoginPage } from './pages/LoginPage';
+import { AdminPage } from './pages/AdminPage';
 import { PhaseTwoPlaceholder } from './pages/PhaseTwoPlaceholder';
+import { trackAnalyticsEvent } from './lib/firebase';
 
 const AnimatedRoutes: React.FC = () => {
   const location = useLocation();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [location.pathname]);
+    void trackAnalyticsEvent('page_view', {
+      page_path: location.pathname + location.search,
+      page_title: document.title,
+    });
+  }, [location.pathname, location.search]);
 
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<HomePage />} />
-        <Route
-          path="/products"
-          element={
-            <PhaseTwoPlaceholder
-              title="Complete Products Catalogue"
-              description="The searchable catalogue, sliding category filter grid, and product detail views will be built next once the Design System and Home page are approved."
-            />
-          }
-        />
-        <Route
-          path="/products/:slug"
-          element={
-            <PhaseTwoPlaceholder
-              title="Product Detail View"
-              description="Individual product specifications, related formulations, WhatsApp and combined enquiry triggers will follow in Phase 2 after Home approval."
-            />
-          }
-        />
+        <Route path="/products" element={<ProductsPage />} />
+        <Route path="/products/:slug" element={<ProductDetailPage />} />
         <Route
           path="/about"
           element={
@@ -57,23 +53,21 @@ const AnimatedRoutes: React.FC = () => {
             />
           }
         />
-        <Route
-          path="/enquiry"
-          element={
-            <PhaseTwoPlaceholder
-              title="Combined Enquiry Cart"
-              description="Your consolidated product enquiry list and multi-item demo submission form will be built in Phase 2 after Home approval."
-            />
-          }
-        />
+        <Route path="/enquiry" element={<EnquiryPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<HomePage />} />
       </Routes>
     </AnimatePresence>
   );
 };
 
-export function App() {
+const AppShell: React.FC = () => {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
   useEffect(() => {
+    if (isAdminRoute) return;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
@@ -93,23 +87,39 @@ export function App() {
       cancelAnimationFrame(rafId);
       lenis.destroy();
     };
-  }, []);
+  }, [isAdminRoute]);
+
+  if (isAdminRoute) {
+    return <AnimatedRoutes />;
+  }
 
   return (
+    <>
+      <Preloader />
+      <div className="flex min-h-screen flex-col bg-[#F7F4ED] text-[#14201B]">
+        <Navbar />
+        <div className="flex-1">
+          <AnimatedRoutes />
+        </div>
+        <Footer />
+        <FloatingChatbot />
+      </div>
+    </>
+  );
+};
+
+export function App() {
+  return (
     <MotionConfig reducedMotion="user">
-      <EnquiryProvider>
-        <Preloader />
-        <BrowserRouter>
-          <div className="flex min-h-screen flex-col bg-[#F7F4ED] text-[#14201B]">
-            <Navbar />
-            <div className="flex-1">
-              <AnimatedRoutes />
-            </div>
-            <Footer />
-            <FloatingChatbot />
-          </div>
-        </BrowserRouter>
-      </EnquiryProvider>
+      <BrowserRouter>
+        <CatalogProvider>
+          <AuthProvider>
+            <EnquiryProvider>
+              <AppShell />
+            </EnquiryProvider>
+          </AuthProvider>
+        </CatalogProvider>
+      </BrowserRouter>
     </MotionConfig>
   );
 }

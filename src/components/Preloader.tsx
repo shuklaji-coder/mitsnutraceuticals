@@ -209,13 +209,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
               </motion.svg>
 
               {/* Center Emblem Pop & Gentle Float */}
-              <motion.svg
-                width="54"
-                height="54"
-                viewBox="0 0 36 36"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
+              <motion.div
                 initial={{ scale: 0.5, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{
@@ -224,37 +218,15 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
                   damping: 18,
                   delay: 0.12,
                 }}
-                className="relative z-10 will-change-transform"
+                className="relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#B8934A]/50 bg-[#F7F4ED] p-2 shadow-[0_12px_32px_rgba(0,0,0,0.32)] will-change-transform"
               >
-                <rect
-                  x="1"
-                  y="1"
-                  width="34"
-                  height="34"
-                  rx="10"
-                  fill="#0A2A20"
-                  fillOpacity="0.55"
-                  stroke="#F7F4ED"
-                  strokeOpacity="0.4"
-                  strokeWidth="1"
+                <img
+                  src="/images/mits-emblem.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-full w-full object-contain"
                 />
-                <path
-                  d="M9.5 25V12.5C9.5 11.4 10.75 10.8 11.6 11.5L18 16.8L24.4 11.5C25.25 10.8 26.5 11.4 26.5 12.5V25"
-                  stroke="#F7F4ED"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <motion.circle
-                  cx="18"
-                  cy="23.5"
-                  r="2.4"
-                  fill="#B8934A"
-                  initial={{ scale: 0, opacity: 0 }}
-                  animate={{ scale: [0, 1.35, 1], opacity: 1 }}
-                  transition={{ duration: 0.5, delay: 0.45, ease: EDITORIAL_EASE }}
-                />
-              </motion.svg>
+              </motion.div>
             </div>
 
             {/* Letter-by-Letter Staggered Wordmark */}

@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion';
 import { Phone, Mail, CheckCircle2, AlertCircle } from 'lucide-react';
 import { COMPANY_INFO } from '../../data/mitsData';
+import { useCatalog } from '../../context/CatalogContext';
 import { EDITORIAL_EASE, ScrollFadeUp } from '../MotionPrimitives';
 
 type AudienceRole =
@@ -15,6 +16,7 @@ export const HealthcareEnquiryBand: React.FC = () => {
   const prefersReduced = useReducedMotion();
   const bandRef = useRef<HTMLElement>(null);
   const [role, setRole] = useState<AudienceRole>('Doctor / Clinician');
+  const { submitEnquiry } = useCatalog();
 
   const { scrollYProgress } = useScroll({
     target: bandRef,
@@ -41,6 +43,14 @@ export const HealthcareEnquiryBand: React.FC = () => {
       return;
     }
     setError(null);
+    void submitEnquiry({
+      source: 'healthcare-form',
+      role,
+      name: name.trim(),
+      organisation: organisation.trim(),
+      contact: contact.trim(),
+      notes: notes.trim(),
+    });
     setSubmitted(true);
   };
 

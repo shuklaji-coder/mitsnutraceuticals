@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, useScroll, useSpring, useMotionValueEvent, AnimatePresence } from 'framer-motion';
-import { Menu, X, ClipboardList } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogIn, LogOut, User as UserIcon } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { useAuth } from '../context/AuthContext';
 import { useEnquiry } from '../context/EnquiryContext';
 import { EDITORIAL_EASE } from './MotionPrimitives';
 
@@ -22,7 +23,9 @@ export const Navbar: React.FC = () => {
   });
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const location = useLocation();
+  const { user, signOut } = useAuth();
   const { totalCount, lastAddedName } = useEnquiry();
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
@@ -86,12 +89,68 @@ export const Navbar: React.FC = () => {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
+            {user ? (
+              <div className="relative hidden sm:block">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#14201B]/12 bg-white/85 py-1 pr-3 pl-1.5 text-xs font-medium text-[#14201B] transition-colors hover:border-[#0F3D2E]"
+                >
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="h-6 w-6 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#0F3D2E] text-[11px] font-semibold text-[#F7F4ED]">
+                      {(user.displayName || user.email || 'U').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="max-w-[96px] truncate">
+                    {user.displayName?.split(' ')[0] || 'Account'}
+                  </span>
+                </button>
+
+                {accountOpen && (
+                  <div className="absolute right-0 mt-2 w-60 rounded-[18px] border border-[#14201B]/12 bg-[#F7F4ED] p-3 shadow-xl">
+                    <div className="border-b border-[#14201B]/10 pb-2.5">
+                      <p className="truncate text-xs font-semibold text-[#14201B]">
+                        {user.displayName || 'Signed in'}
+                      </p>
+                      <p className="truncate text-[11px] text-[#46544E]">{user.email}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountOpen(false);
+                        void signOut();
+                      }}
+                      className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Sign out</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="hidden items-center gap-1.5 rounded-full border border-[#14201B]/15 bg-white/85 px-3.5 py-2 text-xs font-medium text-[#14201B] transition-colors hover:border-[#0F3D2E] hover:text-[#0F3D2E] sm:inline-flex"
+              >
+                <LogIn className="h-3.5 w-3.5 text-[#0F3D2E]" aria-hidden="true" />
+                <span>Sign in</span>
+              </Link>
+            )}
+
             <Link
               to="/enquiry"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#0F3D2E]/15 bg-[#0F3D2E] px-3 py-1.5 text-xs font-medium text-[#F7F4ED] transition-transform duration-200 hover:-translate-y-0.5 sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
             >
-              <ClipboardList className="h-3.5 w-3.5 text-[#DCE5DC] sm:h-4 sm:w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Enquiry</span>
+              <ShoppingCart className="h-3.5 w-3.5 text-[#DCE5DC] sm:h-4 sm:w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Cart</span>
               <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B8934A] px-1.5 text-[11px] font-semibold text-[#14201B]">
                 {totalCount}
               </span>
@@ -122,7 +181,7 @@ export const Navbar: React.FC = () => {
             className="mx-auto mt-2 max-w-[1280px] flex justify-end px-2"
           >
             <div className="rounded-full border border-[#0F3D2E]/15 bg-[#0F3D2E] px-4 py-1.5 text-xs font-medium text-[#F7F4ED] shadow-md">
-              Added <span className="text-[#DCE5DC]">{lastAddedName}</span> to enquiry list
+              Added <span className="text-[#DCE5DC]">{lastAddedName}</span> to cart
             </div>
           </motion.div>
         )}
@@ -155,6 +214,27 @@ export const Navbar: React.FC = () => {
                   </Link>
                 );
               })}
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    void signOut();
+                  }}
+                  className="flex items-center gap-2 rounded-full px-4 py-3 text-left text-base font-medium text-red-700 hover:bg-[#EFEAE0]"
+                >
+                  <UserIcon className="h-4 w-4" />
+                  <span>Sign out ({user.displayName?.split(' ')[0] || user.email})</span>
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-full px-4 py-3 text-base font-medium text-[#0F3D2E] hover:bg-[#EFEAE0]"
+                >
+                  Sign in with Google
+                </Link>
+              )}
             </nav>
           </motion.div>
         )}

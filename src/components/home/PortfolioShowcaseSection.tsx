@@ -9,16 +9,20 @@ import {
   useReducedMotion,
 } from 'framer-motion';
 import { Maximize2, X, Sparkles, Plus, Check, ArrowUpRight } from 'lucide-react';
-import { PRODUCTS, Product } from '../../data/mitsData';
+import { useCatalog } from '../../context/CatalogContext';
 import { useEnquiry } from '../../context/EnquiryContext';
 import { EDITORIAL_EASE, ScrollFadeUp } from '../MotionPrimitives';
 
 export const PortfolioShowcaseSection: React.FC = () => {
+  const { products } = useCatalog();
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [activeProduct, setActiveProduct] = useState<Product>(PRODUCTS[0]);
+  const [activeProductId, setActiveProductId] = useState<string>(products[0]?.id ?? '');
   const sectionRef = useRef<HTMLElement>(null);
   const prefersReduced = useReducedMotion();
   const { addItem, hasItem } = useEnquiry();
+
+  const activeProduct =
+    products.find((p) => p.id === activeProductId) ?? products[0];
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -60,7 +64,7 @@ export const PortfolioShowcaseSection: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [lightboxOpen]);
 
-  const isAdded = hasItem(activeProduct.id);
+  const isAdded = activeProduct ? hasItem(activeProduct.id) : false;
 
   return (
     <section
@@ -124,7 +128,7 @@ export const PortfolioShowcaseSection: React.FC = () => {
                 className="pointer-events-none absolute top-3 left-3 hidden items-center gap-1.5 rounded-full border border-[#0F3D2E]/15 bg-[#F7F4ED]/92 px-3 py-1 text-[11px] font-medium text-[#0F3D2E] shadow-sm backdrop-blur-sm sm:inline-flex"
               >
                 <Sparkles className="h-3 w-3 text-[#B8934A]" aria-hidden="true" />
-                <span>15 Formulations · Unified Range</span>
+                <span>{products.length} Formulations · Unified Range</span>
               </motion.div>
 
               <button
@@ -139,13 +143,13 @@ export const PortfolioShowcaseSection: React.FC = () => {
             <div className="mt-4 rounded-[16px] border border-[#14201B]/8 bg-[#F7F4ED]/90 p-3 sm:p-4">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 lg:max-w-[62%]">
-                  {PRODUCTS.map((product) => {
-                    const selected = product.id === activeProduct.id;
+                  {products.map((product) => {
+                    const selected = activeProduct && product.id === activeProduct.id;
                     return (
                       <button
                         key={product.id}
                         type="button"
-                        onClick={() => setActiveProduct(product)}
+                        onClick={() => setActiveProductId(product.id)}
                         className={`relative isolate shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                           selected ? 'text-[#F7F4ED]' : 'text-[#46544E] hover:text-[#14201B]'
                         }`}
@@ -187,6 +191,9 @@ export const PortfolioShowcaseSection: React.FC = () => {
                         <span className="rounded-full bg-[#DCE5DC]/70 px-2 py-0.5 text-[10px] font-medium text-[#0F3D2E]">
                           {activeProduct.categoryName}
                         </span>
+                        <span className="rounded-full bg-[#B8934A]/20 px-2 py-0.5 text-[10px] font-semibold text-[#7A5C22]">
+                          ₹{activeProduct.price.toLocaleString('en-IN')}
+                        </span>
                       </div>
                       <p className="mt-0.5 truncate text-xs text-[#46544E]">
                         {activeProduct.descriptor}
@@ -209,12 +216,12 @@ export const PortfolioShowcaseSection: React.FC = () => {
                         {isAdded ? (
                           <>
                             <Check className="h-3 w-3" aria-hidden="true" />
-                            <span>Added</span>
+                            <span>In Cart</span>
                           </>
                         ) : (
                           <>
                             <Plus className="h-3 w-3" aria-hidden="true" />
-                            <span>Enquire</span>
+                            <span>Add to Cart</span>
                           </>
                         )}
                       </button>

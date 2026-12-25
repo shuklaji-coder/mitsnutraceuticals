@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Pause, Play, Plus, Check, ArrowUpRight } from 'lucide-react';
-import { PRODUCT_CATEGORIES, PRODUCTS, ProductCategoryId } from '../../data/mitsData';
-import { useEnquiry } from '../../context/EnquiryContext';
+import { ChevronLeft, ChevronRight, Pause, Play, ArrowUpRight } from 'lucide-react';
+import { ProductCategoryId } from '../../data/mitsData';
+import { useCatalog } from '../../context/CatalogContext';
 import { EDITORIAL_EASE, ScrollFadeUp } from '../MotionPrimitives';
-import { SmartImage } from '../SmartImage';
+import { ProductCard } from '../ProductCard';
 
 type FilterValue = 'all' | ProductCategoryId;
 
@@ -15,22 +15,22 @@ export const FeaturedProductsCarousel: React.FC = () => {
   const [isInteracting, setIsInteracting] = useState(false);
   const railRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
-  const { addItem, hasItem } = useEnquiry();
+  const { products, categories } = useCatalog();
 
   const filterChips: { id: FilterValue; label: string }[] = useMemo(
     () => [
       { id: 'all', label: 'All formulations' },
-      ...PRODUCT_CATEGORIES.map((c) => ({ id: c.id, label: c.name })),
+      ...categories.map((c) => ({ id: c.id, label: c.name })),
     ],
-    [],
+    [categories],
   );
 
   const visibleProducts = useMemo(() => {
     if (activeCategory === 'all') {
-      return PRODUCTS;
+      return products;
     }
-    return PRODUCTS.filter((p) => p.categoryId === activeCategory);
-  }, [activeCategory]);
+    return products.filter((p) => p.categoryId === activeCategory);
+  }, [activeCategory, products]);
 
   useEffect(() => {
     if (prefersReduced || !isAutoPlaying || isInteracting || visibleProducts.length <= 1) {
@@ -81,8 +81,8 @@ export const FeaturedProductsCarousel: React.FC = () => {
               Featured clinical & daily products
             </h2>
             <p className="mt-3 text-base text-[#46544E]">
-              Explore formulations across every category. Add items to build a consolidated hospital
-              or distribution enquiry without pricing commitments.
+              Explore formulations across every category with pack sizes, compositions, and
+              pricing. Add items to your cart for direct clinical or trade booking.
             </p>
           </div>
 
@@ -184,102 +184,21 @@ export const FeaturedProductsCarousel: React.FC = () => {
             transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
             className="no-scrollbar mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 will-change-transform"
           >
-            {visibleProducts.map((product, index) => {
-              const added = hasItem(product.id);
-              return (
-                <motion.article
-                  key={product.id}
-                  initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: prefersReduced ? 0 : 0.4,
-                    delay: prefersReduced ? 0 : Math.min(index * 0.05, 0.3),
-                    ease: EDITORIAL_EASE,
-                  }}
-                  className="group flex w-[285px] shrink-0 snap-start flex-col overflow-hidden rounded-[20px] border border-[#14201B]/10 bg-[#F7F4ED] shadow-[0_8px_30px_-12px_rgba(15,61,46,0.08)] transition-transform duration-300 hover:-translate-y-1 sm:w-[320px]"
-                >
-                <Link to={`/products/${product.slug}`} className="block overflow-hidden">
-                  <SmartImage
-                    src={product.image}
-                    alt={product.imageAlt}
-                    aspectClass="aspect-square"
-                    imgClassName="group-hover:scale-[1.04]"
-                    conceptLabel
-                    badgeText={product.categoryName}
-                  />
-                </Link>
-
-                <div className="flex flex-1 flex-col justify-between p-5">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-serif text-xl font-medium text-[#14201B]">
-                        <Link
-                          to={`/products/${product.slug}`}
-                          className="hover:text-[#0F3D2E]"
-                        >
-                          {product.name}
-                        </Link>
-                      </h3>
-                      <Link
-                        to={`/products/${product.slug}`}
-                        aria-label={`View ${product.name} details`}
-                        className="mt-1 text-[#46544E] hover:text-[#0F3D2E]"
-                      >
-                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                    </div>
-
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#46544E]">
-                      {product.descriptor}
-                    </p>
-
-                    <div className="mt-3 space-y-1 border-t border-[#14201B]/8 pt-3 text-xs text-[#46544E]">
-                      <div className="flex justify-between gap-2">
-                        <span>Pack size</span>
-                        <span className="font-medium text-[#14201B]">{product.packSize}</span>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <span>Profile</span>
-                        <span className="truncate font-medium text-[#14201B]">
-                          {product.flavourOrVariant}
-                        </span>
-                      </div>
-                    </div>
-
-                    {product.clinicalSupervision && (
-                      <p className="mt-3 inline-block rounded-full bg-[#DCE5DC]/65 px-2.5 py-1 text-[11px] font-medium text-[#0F3D2E]">
-                        Use under medical supervision
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-5 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => addItem(product)}
-                      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-medium transition-colors ${
-                        added
-                          ? 'border border-[#0F3D2E]/20 bg-[#DCE5DC]/70 text-[#0F3D2E]'
-                          : 'bg-[#0F3D2E] text-[#F7F4ED] hover:bg-[#0A2A20]'
-                      }`}
-                    >
-                      {added ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>In enquiry list</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Add to enquiry</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-                </motion.article>
-              );
-            })}
+            {visibleProducts.map((product, index) => (
+              <motion.div
+                key={product.id}
+                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: prefersReduced ? 0 : 0.4,
+                  delay: prefersReduced ? 0 : Math.min(index * 0.05, 0.3),
+                  ease: EDITORIAL_EASE,
+                }}
+                className="flex w-[290px] shrink-0 snap-start sm:w-[328px]"
+              >
+                <ProductCard product={product} className="w-full" />
+              </motion.div>
+            ))}
           </motion.div>
         </AnimatePresence>
 
@@ -288,7 +207,7 @@ export const FeaturedProductsCarousel: React.FC = () => {
             to="/products"
             className="inline-flex items-center gap-2 rounded-full border border-[#14201B]/18 bg-[#F7F4ED] px-6 py-3 text-sm font-medium text-[#14201B] transition-colors hover:border-[#0F3D2E] hover:text-[#0F3D2E]"
           >
-            <span>Browse complete catalogue (15 products)</span>
+            <span>Browse complete catalogue ({products.length} products)</span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
