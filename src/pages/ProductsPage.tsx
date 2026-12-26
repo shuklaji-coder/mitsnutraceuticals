@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { ProductCategoryId } from '../data/mitsData';
-import { EDITORIAL_EASE } from '../components/MotionPrimitives';
+import { EDITORIAL_EASE, ScrollFadeUp } from '../components/MotionPrimitives';
 import { ProductCard } from '../components/ProductCard';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
@@ -67,7 +67,7 @@ export const ProductsPage: React.FC = () => {
       className="pt-28 pb-24 sm:pt-36 sm:pb-28"
     >
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <ScrollFadeUp className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7A5C22]">
               Live Product Catalogue
@@ -88,10 +88,10 @@ export const ProductsPage: React.FC = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search products or nutrients..."
-              className="w-full rounded-full border border-[#14201B]/15 bg-white py-2.5 pr-4 pl-10 text-sm text-[#14201B] focus:border-[#0F3D2E] focus:outline-none"
+              className="w-full rounded-full border border-[#14201B]/15 bg-white py-2.5 pr-4 pl-10 text-sm text-[#14201B] transition-shadow focus:border-[#0F3D2E] focus:shadow-[0_0_0_3px_rgba(15,61,46,0.08)] focus:outline-none"
             />
           </div>
-        </div>
+        </ScrollFadeUp>
 
         {/* Category Filter Chips + Format & Sort Controls */}
         <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -99,28 +99,55 @@ export const ProductsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleCategoryChange('all')}
-              className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors sm:text-sm ${
+              className={`relative isolate shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors sm:text-sm ${
                 category === 'all'
-                  ? 'bg-[#0F3D2E] text-[#F7F4ED]'
-                  : 'border border-[#14201B]/12 bg-white text-[#46544E] hover:text-[#14201B]'
+                  ? 'text-[#F7F4ED]'
+                  : 'text-[#46544E] hover:text-[#14201B]'
               }`}
             >
-              All ({products.length})
+              {category === 'all' ? (
+                <motion.span
+                  layoutId="products-filter-pill"
+                  transition={{ duration: 0.3, ease: EDITORIAL_EASE }}
+                  className="absolute inset-0 z-0 rounded-full bg-[#0F3D2E]"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 z-0 rounded-full border border-[#14201B]/12 bg-white"
+                />
+              )}
+              <span className="relative z-10">All ({products.length})</span>
             </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => handleCategoryChange(cat.id)}
-                className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors sm:text-sm ${
-                  category === cat.id
-                    ? 'bg-[#0F3D2E] text-[#F7F4ED]'
-                    : 'border border-[#14201B]/12 bg-white text-[#46544E] hover:text-[#14201B]'
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
+            {categories.map((cat) => {
+              const selected = category === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleCategoryChange(cat.id)}
+                  className={`relative isolate shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors sm:text-sm ${
+                    selected
+                      ? 'text-[#F7F4ED]'
+                      : 'text-[#46544E] hover:text-[#14201B]'
+                  }`}
+                >
+                  {selected ? (
+                    <motion.span
+                      layoutId="products-filter-pill"
+                      transition={{ duration: 0.3, ease: EDITORIAL_EASE }}
+                      className="absolute inset-0 z-0 rounded-full bg-[#0F3D2E]"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 z-0 rounded-full border border-[#14201B]/12 bg-white"
+                    />
+                  )}
+                  <span className="relative z-10">{cat.name}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -155,32 +182,60 @@ export const ProductsPage: React.FC = () => {
         </div>
 
         {/* Grid */}
-        {filtered.length === 0 ? (
-          <div className="mx-auto mt-10 max-w-lg rounded-[22px] border border-[#14201B]/10 bg-white p-10 text-center">
-            <p className="font-serif text-2xl text-[#14201B]">No matching formulations</p>
-            <p className="mt-2 text-sm text-[#46544E]">
-              Try clearing your search or switching category and format filters.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setFormatFilter('all');
-                setSortBy('featured');
-                handleCategoryChange('all');
-              }}
-              className="mt-5 rounded-full bg-[#0F3D2E] px-5 py-2.5 text-xs font-semibold text-[#F7F4ED]"
+        <AnimatePresence mode="wait">
+          {filtered.length === 0 ? (
+            <motion.div
+              key="empty-products"
+              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
+              className="mx-auto mt-10 max-w-lg rounded-[22px] border border-[#14201B]/10 bg-white p-10 text-center"
             >
-              Reset Filters
-            </button>
-          </div>
-        ) : (
-          <div className="mx-auto mt-8 grid max-w-[1040px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
+              <p className="font-serif text-2xl text-[#14201B]">No matching formulations</p>
+              <p className="mt-2 text-sm text-[#46544E]">
+                Try clearing your search or switching category and format filters.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setFormatFilter('all');
+                  setSortBy('featured');
+                  handleCategoryChange('all');
+                }}
+                className="mt-5 rounded-full bg-[#0F3D2E] px-5 py-2.5 text-xs font-semibold text-[#F7F4ED]"
+              >
+                Reset Filters
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key={`${category}-${formatFilter}-${sortBy}`}
+              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+              className="mx-auto mt-8 grid max-w-[1040px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {filtered.map((product, idx) => (
+                <motion.div
+                  key={product.id}
+                  layout
+                  initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: prefersReduced ? 0 : 0.4,
+                    delay: prefersReduced ? 0 : Math.min(idx * 0.035, 0.24),
+                    ease: EDITORIAL_EASE,
+                  }}
+                >
+                  <ProductCard product={product} />
+                </motion.div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </motion.main>
   );

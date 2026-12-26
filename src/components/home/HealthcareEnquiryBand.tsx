@@ -1,10 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { motion, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion';
 import { Phone, Mail, CheckCircle2, AlertCircle } from 'lucide-react';
 import { COMPANY_INFO } from '../../data/mitsData';
 import { useAuth } from '../../context/AuthContext';
 import { useCatalog } from '../../context/CatalogContext';
-import { EDITORIAL_EASE, ScrollFadeUp } from '../MotionPrimitives';
+import { AmbientOrb, EDITORIAL_EASE, ScrollFadeUp, SPRING_SNAPPY } from '../MotionPrimitives';
 
 type AudienceRole =
   | 'Doctor / Clinician'
@@ -72,9 +72,18 @@ export const HealthcareEnquiryBand: React.FC = () => {
           whileInView={{ opacity: 1 }}
           viewport={{ once: true, amount: 'some' }}
           transition={{ duration: prefersReduced ? 0 : 0.6, ease: EDITORIAL_EASE }}
-          className="overflow-hidden rounded-[24px] border border-[#0F3D2E] bg-[#0F3D2E] text-[#F7F4ED] shadow-[0_24px_60px_-24px_rgba(15,61,46,0.45)] will-change-transform lg:rounded-[32px]"
+          className="relative overflow-hidden rounded-[24px] border border-[#0F3D2E] bg-[#0F3D2E] text-[#F7F4ED] shadow-[0_24px_60px_-24px_rgba(15,61,46,0.45)] will-change-transform lg:rounded-[32px]"
         >
-          <div className="grid grid-cols-1 gap-10 p-6 sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-14">
+          <AmbientOrb
+            className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,_rgba(184,147,74,0.28)_0%,_transparent_70%)] blur-2xl"
+            duration={10}
+          />
+          <AmbientOrb
+            className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,_rgba(220,229,220,0.18)_0%,_transparent_70%)] blur-2xl"
+            duration={12}
+            delay={1.5}
+          />
+          <div className="relative z-10 grid grid-cols-1 gap-10 p-6 sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-14">
             {/* Left Editorial CTA */}
             <ScrollFadeUp className="flex flex-col justify-between lg:col-span-5">
               <div>
@@ -124,15 +133,27 @@ export const HealthcareEnquiryBand: React.FC = () => {
                   </span>
                 </div>
 
+                <AnimatePresence mode="wait">
                 {submitted ? (
-                  <div
+                  <motion.div
+                    key="hcp-submitted"
+                    initial={prefersReduced ? false : { opacity: 0, scale: 0.94, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                    transition={SPRING_SNAPPY}
                     role="status"
                     className="rounded-[16px] border border-[#DCE5DC]/25 bg-[#F7F4ED]/10 p-6 text-center"
                   >
-                    <CheckCircle2
-                      className="mx-auto h-10 w-10 text-[#DCE5DC]"
-                      aria-hidden="true"
-                    />
+                    <motion.div
+                      initial={prefersReduced ? false : { scale: 0.4, rotate: -15 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={SPRING_SNAPPY}
+                    >
+                      <CheckCircle2
+                        className="mx-auto h-10 w-10 text-[#DCE5DC]"
+                        aria-hidden="true"
+                      />
+                    </motion.div>
                     <h4 className="mt-3 font-serif text-2xl text-[#F7F4ED]">
                       Enquiry submitted successfully
                     </h4>
@@ -149,13 +170,21 @@ export const HealthcareEnquiryBand: React.FC = () => {
                         setContact('');
                         setNotes('');
                       }}
-                      className="mt-5 rounded-full border border-[#F7F4ED]/30 px-5 py-2 text-xs font-medium text-[#F7F4ED] hover:bg-[#F7F4ED]/10"
+                      className="mt-5 rounded-full border border-[#F7F4ED]/30 px-5 py-2 text-xs font-medium text-[#F7F4ED] transition-colors hover:bg-[#F7F4ED]/10"
                     >
                       Submit another enquiry
                     </button>
-                  </div>
+                  </motion.div>
                 ) : (
-                  <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                  <motion.form
+                    key="hcp-form"
+                    initial={prefersReduced ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onSubmit={handleSubmit}
+                    noValidate
+                    className="space-y-4"
+                  >
                     <div>
                       <label
                         htmlFor="hcp-role"
@@ -267,8 +296,9 @@ export const HealthcareEnquiryBand: React.FC = () => {
                         Submit Enquiry
                       </button>
                     </div>
-                  </form>
+                  </motion.form>
                 )}
+                </AnimatePresence>
               </div>
             </ScrollFadeUp>
           </div>

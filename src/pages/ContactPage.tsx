@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { CheckCircle2, Clock, Mail, MapPin, MessageCircle, Phone, Send } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import { COMPANY_INFO } from '../data/mitsData';
-import { EDITORIAL_EASE } from '../components/MotionPrimitives';
+import { EDITORIAL_EASE, ScrollFadeUp, SPRING_SNAPPY } from '../components/MotionPrimitives';
 
 export const ContactPage: React.FC = () => {
   const prefersReduced = useReducedMotion();
@@ -58,7 +58,7 @@ export const ContactPage: React.FC = () => {
       className="pt-28 pb-24 sm:pt-36"
     >
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-        <div className="max-w-2xl">
+        <ScrollFadeUp className="max-w-2xl">
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7A5C22]">
             Get in Touch
           </span>
@@ -69,11 +69,11 @@ export const ContactPage: React.FC = () => {
             Reach our Vasai (W) headquarters for customer support, order assistance, hospital
             procurement, or trade distribution enquiries.
           </p>
-        </div>
+        </ScrollFadeUp>
 
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Office Details + Map */}
-          <div className="space-y-6 lg:col-span-5">
+          <ScrollFadeUp className="space-y-6 lg:col-span-5">
             <div className="rounded-[24px] border border-[#0F3D2E]/15 bg-[#0F3D2E] p-7 text-[#F7F4ED]">
               <h2 className="font-serif text-2xl font-normal">Registered Office</h2>
               <ul className="mt-5 space-y-4 text-sm text-[#DCE5DC]">
@@ -128,36 +128,57 @@ export const ContactPage: React.FC = () => {
                 className="h-60 w-full rounded-[16px] border-0"
               />
             </div>
-          </div>
+          </ScrollFadeUp>
 
           {/* Right Contact Form */}
-          <div className="rounded-[24px] border border-[#14201B]/10 bg-white p-6 shadow-xs sm:p-8 lg:col-span-7">
+          <ScrollFadeUp index={1} className="rounded-[24px] border border-[#14201B]/10 bg-white p-6 shadow-xs sm:p-8 lg:col-span-7">
             <h2 className="font-serif text-2xl text-[#14201B]">Send a Message</h2>
             <p className="mt-1 text-xs text-[#46544E]">
               Our team responds during office hours ({COMPANY_INFO.hours}).
             </p>
 
-            {submitted ? (
-              <div className="mt-8 rounded-[18px] border border-[#0F3D2E]/15 bg-[#DCE5DC]/40 p-8 text-center">
-                <CheckCircle2 className="mx-auto h-10 w-10 text-[#0F3D2E]" />
-                <h3 className="mt-3 font-serif text-2xl text-[#14201B]">Message received</h3>
-                <p className="mt-1 text-sm text-[#46544E]">
-                  Thank you, {name}. Your enquiry has been recorded and our team will reach out
-                  soon.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmitted(false);
-                    setMessage('');
-                  }}
-                  className="mt-5 rounded-full bg-[#0F3D2E] px-5 py-2 text-xs font-semibold text-[#F7F4ED]"
+            <AnimatePresence mode="wait">
+              {submitted ? (
+                <motion.div
+                  key="contact-submitted"
+                  initial={prefersReduced ? false : { opacity: 0, scale: 0.94, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={SPRING_SNAPPY}
+                  className="mt-8 rounded-[18px] border border-[#0F3D2E]/15 bg-[#DCE5DC]/40 p-8 text-center"
                 >
-                  Send Another Message
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+                  <motion.div
+                    initial={prefersReduced ? false : { scale: 0.4, rotate: -15 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={SPRING_SNAPPY}
+                  >
+                    <CheckCircle2 className="mx-auto h-10 w-10 text-[#0F3D2E]" />
+                  </motion.div>
+                  <h3 className="mt-3 font-serif text-2xl text-[#14201B]">Message received</h3>
+                  <p className="mt-1 text-sm text-[#46544E]">
+                    Thank you, {name}. Your enquiry has been recorded and our team will reach out
+                    soon.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubmitted(false);
+                      setMessage('');
+                    }}
+                    className="mt-5 rounded-full bg-[#0F3D2E] px-5 py-2 text-xs font-semibold text-[#F7F4ED] transition-colors hover:bg-[#0A2A20]"
+                  >
+                    Send Another Message
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.form
+                  key="contact-form"
+                  initial={prefersReduced ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onSubmit={handleSubmit}
+                  className="mt-6 space-y-4"
+                >
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
                     Enquiry Type
@@ -239,9 +260,10 @@ export const ContactPage: React.FC = () => {
                   <Send className="h-4 w-4 text-[#B8934A]" />
                   <span>Send Message</span>
                 </button>
-              </form>
-            )}
-          </div>
+                </motion.form>
+              )}
+            </AnimatePresence>
+          </ScrollFadeUp>
         </div>
       </div>
     </motion.main>

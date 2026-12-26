@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { EDITORIAL_EASE, ScrollFadeUp } from '../MotionPrimitives';
+import { AnimatedCounter, EDITORIAL_EASE, ScrollFadeUp } from '../MotionPrimitives';
 import { SmartImage } from '../SmartImage';
 
 export const StorySection: React.FC = () => {
@@ -96,7 +96,9 @@ export const StorySection: React.FC = () => {
                   <dt className="text-xs font-medium uppercase tracking-wider text-[#46544E]">
                     Founded
                   </dt>
-                  <dd className="mt-1 font-serif text-2xl text-[#0F3D2E]">2013</dd>
+                  <dd className="mt-1 font-serif text-2xl text-[#0F3D2E]">
+                    <AnimatedCounter from={1990} value={2013} durationMs={1100} />
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium uppercase tracking-wider text-[#46544E]">

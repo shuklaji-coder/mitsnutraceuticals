@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useCatalog } from '../../context/CatalogContext';
-import { EDITORIAL_EASE, ScrollFadeUp } from '../MotionPrimitives';
+import { EDITORIAL_EASE, ScrollFadeUp, SPRING_SNAPPY } from '../MotionPrimitives';
 
 export const CategoriesStripSection: React.FC = () => {
   const prefersReduced = useReducedMotion();
@@ -43,25 +43,27 @@ export const CategoriesStripSection: React.FC = () => {
             return (
               <motion.div
                 key={cat.id}
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 18, scale: 0.97 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
                 viewport={{ once: true, amount: 'some' }}
+                whileHover={prefersReduced ? undefined : { y: -5 }}
                 transition={{
-                  duration: prefersReduced ? 0 : 0.45,
-                  delay: prefersReduced ? 0 : Math.min(idx * 0.04, 0.25),
-                  ease: EDITORIAL_EASE,
+                  ...SPRING_SNAPPY,
+                  opacity: { duration: prefersReduced ? 0 : 0.45, delay: prefersReduced ? 0 : Math.min(idx * 0.045, 0.28), ease: EDITORIAL_EASE },
+                  y: { duration: prefersReduced ? 0 : 0.45, delay: prefersReduced ? 0 : Math.min(idx * 0.045, 0.28), ease: EDITORIAL_EASE },
                 }}
+                className="will-change-transform"
               >
                 <Link
                   to={`/products?category=${cat.id}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-[18px] border border-[#14201B]/10 bg-white shadow-[0_8px_24px_-14px_rgba(15,61,46,0.12)] transition-all duration-300 hover:-translate-y-1 hover:border-[#0F3D2E]/30"
+                  className="card-sheen group flex h-full flex-col overflow-hidden rounded-[18px] border border-[#14201B]/10 bg-white shadow-[0_8px_24px_-14px_rgba(15,61,46,0.12)] transition-shadow duration-300 hover:border-[#0F3D2E]/30 hover:shadow-[0_18px_36px_-16px_rgba(15,61,46,0.22)]"
                 >
                   <div className="relative h-28 overflow-hidden bg-[#EFEAE0] sm:h-32">
                     <img
                       src={cat.image}
                       alt={cat.imageAlt}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                      className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.08]"
                     />
                     <span className="absolute top-2.5 right-2.5 rounded-full bg-[#F7F4ED]/95 px-2 py-0.5 text-[10px] font-semibold text-[#0F3D2E] shadow-xs">
                       {count} {count === 1 ? 'SKU' : 'SKUs'}
@@ -72,12 +74,12 @@ export const CategoriesStripSection: React.FC = () => {
                       <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#7A5C22]">
                         {cat.needLabel}
                       </p>
-                      <h3 className="mt-0.5 truncate font-serif text-base font-medium text-[#14201B] group-hover:text-[#0F3D2E] sm:text-lg">
+                      <h3 className="mt-0.5 truncate font-serif text-base font-medium text-[#14201B] transition-colors group-hover:text-[#0F3D2E] sm:text-lg">
                         {cat.name}
                       </h3>
                     </div>
                     <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F7F4ED] text-[#0F3D2E] transition-colors group-hover:bg-[#0F3D2E] group-hover:text-[#F7F4ED]">
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
                     </span>
                   </div>
                 </Link>

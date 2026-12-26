@@ -5,7 +5,7 @@ import { ArrowRight, FileDown, PackageCheck, ShoppingBag } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import { downloadInvoicePdf } from '../lib/invoicePdf';
-import { EDITORIAL_EASE } from '../components/MotionPrimitives';
+import { EDITORIAL_EASE, StaggerGrid, StaggerItem } from '../components/MotionPrimitives';
 
 const STATUS_BADGE: Record<string, string> = {
   new: 'bg-[#B8934A]/20 text-[#7A5C22] border-[#B8934A]/40',
@@ -81,11 +81,11 @@ export const OrdersPage: React.FC = () => {
             </Link>
           </div>
         ) : (
-          <div className="mt-8 space-y-4">
+          <StaggerGrid className="mt-8 space-y-4">
             {myOrders.map((order) => (
-              <div
+              <StaggerItem
                 key={order.id}
-                className="rounded-[22px] border border-[#14201B]/10 bg-white p-5 shadow-xs sm:p-6"
+                className="rounded-[22px] border border-[#14201B]/10 bg-white p-5 shadow-xs transition-shadow hover:shadow-[0_12px_28px_-14px_rgba(15,61,46,0.14)] sm:p-6"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#14201B]/8 pb-3">
                   <div>
@@ -139,9 +139,9 @@ export const OrdersPage: React.FC = () => {
                     {order.notes}
                   </p>
                 )}
-              </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         )}
       </div>
     </motion.main>

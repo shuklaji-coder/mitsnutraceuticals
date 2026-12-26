@@ -1,11 +1,11 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Heart, ShoppingCart, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useEnquiry } from '../context/EnquiryContext';
 import { useWishlist } from '../context/WishlistContext';
-import { EDITORIAL_EASE } from '../components/MotionPrimitives';
+import { EDITORIAL_EASE, ScrollFadeUp } from '../components/MotionPrimitives';
 import { ProductCard } from '../components/ProductCard';
 
 export const WishlistPage: React.FC = () => {
@@ -86,11 +86,22 @@ export const WishlistPage: React.FC = () => {
             </Link>
           </div>
         ) : (
-          <div className="mx-auto mt-8 grid max-w-[1040px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {wishlistProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <ScrollFadeUp className="mx-auto mt-8 grid max-w-[1040px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <AnimatePresence>
+              {wishlistProducts.map((product) => (
+                <motion.div
+                  key={product.id}
+                  layout
+                  initial={prefersReduced ? false : { opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
+                >
+                  <ProductCard product={product} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </ScrollFadeUp>
         )}
       </div>
     </motion.main>

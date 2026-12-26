@@ -1,13 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { motion, useScroll, useSpring, useMotionValueEvent, AnimatePresence } from 'framer-motion';
+import {
+  motion,
+  useScroll,
+  useSpring,
+  useMotionValueEvent,
+  AnimatePresence,
+  useReducedMotion,
+} from 'framer-motion';
 import { Menu, X, ShoppingCart, LogIn, LogOut, User as UserIcon, Search, PackageCheck, Heart } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { SearchModal } from './SearchModal';
 import { useAuth } from '../context/AuthContext';
 import { useEnquiry } from '../context/EnquiryContext';
 import { useWishlist } from '../context/WishlistContext';
-import { EDITORIAL_EASE } from './MotionPrimitives';
+import { EDITORIAL_EASE, SPRING_SNAPPY } from './MotionPrimitives';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
@@ -18,6 +25,7 @@ const NAV_LINKS = [
 ];
 
 export const Navbar: React.FC = () => {
+  const prefersReduced = useReducedMotion();
   const { scrollY, scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
     stiffness: 160,
@@ -139,35 +147,43 @@ export const Navbar: React.FC = () => {
                   </span>
                 </button>
 
-                {accountOpen && (
-                  <div className="absolute right-0 mt-2 w-60 rounded-[18px] border border-[#14201B]/12 bg-[#F7F4ED] p-3 shadow-xl">
-                    <div className="border-b border-[#14201B]/10 pb-2.5">
-                      <p className="truncate text-xs font-semibold text-[#14201B]">
-                        {user.displayName || 'Signed in'}
-                      </p>
-                      <p className="truncate text-[11px] text-[#46544E]">{user.email}</p>
-                    </div>
-                    <Link
-                      to="/orders"
-                      onClick={() => setAccountOpen(false)}
-                      className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[#0F3D2E] hover:bg-[#DCE5DC]/60"
+                <AnimatePresence>
+                  {accountOpen && (
+                    <motion.div
+                      initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 6, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.96 }}
+                      transition={{ duration: prefersReduced ? 0 : 0.2, ease: EDITORIAL_EASE }}
+                      className="absolute right-0 mt-2 w-60 origin-top-right rounded-[18px] border border-[#14201B]/12 bg-[#F7F4ED] p-3 shadow-xl will-change-transform"
                     >
-                      <PackageCheck className="h-3.5 w-3.5" />
-                      <span>My Orders</span>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAccountOpen(false);
-                        void signOut();
-                      }}
-                      className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      <span>Sign out</span>
-                    </button>
-                  </div>
-                )}
+                      <div className="border-b border-[#14201B]/10 pb-2.5">
+                        <p className="truncate text-xs font-semibold text-[#14201B]">
+                          {user.displayName || 'Signed in'}
+                        </p>
+                        <p className="truncate text-[11px] text-[#46544E]">{user.email}</p>
+                      </div>
+                      <Link
+                        to="/orders"
+                        onClick={() => setAccountOpen(false)}
+                        className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[#0F3D2E] transition-colors hover:bg-[#DCE5DC]/60"
+                      >
+                        <PackageCheck className="h-3.5 w-3.5" />
+                        <span>My Orders</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountOpen(false);
+                          void signOut();
+                        }}
+                        className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-red-700 transition-colors hover:bg-red-50"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        <span>Sign out</span>
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             ) : (
               <Link
@@ -184,28 +200,48 @@ export const Navbar: React.FC = () => {
               aria-label={`Wishlist (${wishlistCount} saved)`}
               className="relative inline-flex h-9 items-center gap-1.5 rounded-full border border-[#14201B]/15 bg-white/85 px-2.5 text-xs font-medium text-[#14201B] transition-colors hover:border-[#0F3D2E] sm:px-3"
             >
-              <Heart
-                className={`h-3.5 w-3.5 ${
-                  wishlistCount > 0 ? 'fill-red-500 text-red-500' : 'text-[#0F3D2E]'
-                }`}
-                aria-hidden="true"
-              />
+              <motion.span
+                key={`wl-${wishlistCount}`}
+                initial={prefersReduced ? false : { scale: 0.7 }}
+                animate={{ scale: 1 }}
+                transition={SPRING_SNAPPY}
+                className="inline-flex items-center"
+              >
+                <Heart
+                  className={`h-3.5 w-3.5 transition-colors ${
+                    wishlistCount > 0 ? 'fill-red-500 text-red-500' : 'text-[#0F3D2E]'
+                  }`}
+                  aria-hidden="true"
+                />
+              </motion.span>
               {wishlistCount > 0 && (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0F3D2E] px-1 text-[10px] font-semibold text-[#F7F4ED]">
+                <motion.span
+                  key={`wlc-${wishlistCount}`}
+                  initial={prefersReduced ? false : { scale: 0.5, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={SPRING_SNAPPY}
+                  className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0F3D2E] px-1 text-[10px] font-semibold text-[#F7F4ED]"
+                >
                   {wishlistCount}
-                </span>
+                </motion.span>
               )}
             </Link>
 
             <Link
               to="/enquiry"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#0F3D2E]/15 bg-[#0F3D2E] px-3 py-1.5 text-xs font-medium text-[#F7F4ED] transition-transform duration-200 hover:-translate-y-0.5 sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#0F3D2E]/15 bg-[#0F3D2E] px-3 py-1.5 text-xs font-medium text-[#F7F4ED] transition-transform duration-200 hover:-translate-y-0.5 active:scale-95 sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
             >
               <ShoppingCart className="h-3.5 w-3.5 text-[#DCE5DC] sm:h-4 sm:w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Cart</span>
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B8934A] px-1.5 text-[11px] font-semibold text-[#14201B]">
+              <motion.span
+                key={`cart-${totalCount}`}
+                initial={prefersReduced ? false : { scale: 0.65 }}
+                animate={{ scale: 1 }}
+                transition={SPRING_SNAPPY}
+                className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B8934A] px-1.5 text-[11px] font-semibold text-[#14201B]"
+              >
                 {totalCount}
-              </span>
+              </motion.span>
             </Link>
 
             <button

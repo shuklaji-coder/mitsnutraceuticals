@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Heart, Minus, Plus, ShieldCheck, ShoppingCart } from 'lucide-react';
 import { Product } from '../data/mitsData';
 import { useEnquiry } from '../context/EnquiryContext';
 import { useWishlist } from '../context/WishlistContext';
+import { EDITORIAL_EASE, SPRING_SNAPPY } from './MotionPrimitives';
 import { SmartImage } from './SmartImage';
 
 interface ProductCardProps {
@@ -17,6 +19,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   className = '',
   compact = false,
 }) => {
+  const prefersReduced = useReducedMotion();
   const { addItem, getQuantity, updateQuantity } = useEnquiry();
   const { isWishlisted, toggleWishlist } = useWishlist();
   const qty = getQuantity(product.id);
@@ -29,16 +32,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       : 0;
 
   return (
-    <article
-      className={`group flex flex-col overflow-hidden rounded-[16px] border border-[#14201B]/10 bg-[#F7F4ED] shadow-[0_6px_20px_-10px_rgba(15,61,46,0.1)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-12px_rgba(15,61,46,0.18)] ${className}`}
+    <motion.article
+      whileHover={prefersReduced ? undefined : { y: -5 }}
+      transition={SPRING_SNAPPY}
+      className={`group flex flex-col overflow-hidden rounded-[16px] border border-[#14201B]/10 bg-[#F7F4ED] shadow-[0_6px_20px_-10px_rgba(15,61,46,0.1)] transition-shadow duration-300 hover:border-[#0F3D2E]/25 hover:shadow-[0_18px_36px_-14px_rgba(15,61,46,0.2)] will-change-transform ${className}`}
     >
       <div className="relative">
-        <Link to={`/products/${product.slug}`} className="relative block overflow-hidden">
+        <Link to={`/products/${product.slug}`} className="card-sheen relative block overflow-hidden">
           <SmartImage
             src={product.image}
             alt={product.imageAlt}
             aspectClass={compact ? 'h-28 w-full sm:h-36' : 'h-40 w-full sm:h-44'}
-            imgClassName="group-hover:scale-[1.04]"
+            imgClassName="group-hover:scale-[1.06]"
             badgeText={product.categoryName}
           />
           {hasDiscount && discountPct > 0 && (
@@ -48,19 +53,30 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           )}
         </Link>
 
-        <button
+        <motion.button
           type="button"
           onClick={() => toggleWishlist(product)}
+          whileTap={prefersReduced ? undefined : { scale: 0.84 }}
           aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
           aria-pressed={wishlisted}
-          className={`absolute right-2.5 bottom-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition-transform duration-200 hover:scale-110 ${
+          className={`absolute right-2.5 bottom-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition-colors duration-200 hover:scale-110 ${
             wishlisted
               ? 'border-red-200 bg-white text-red-500'
               : 'border-[#14201B]/12 bg-[#F7F4ED]/92 text-[#46544E] hover:text-red-500'
           }`}
         >
-          <Heart className={`h-4 w-4 ${wishlisted ? 'fill-current' : ''}`} aria-hidden="true" />
-        </button>
+          <motion.span
+            animate={
+              wishlisted && !prefersReduced
+                ? { scale: [1, 1.35, 1] }
+                : { scale: 1 }
+            }
+            transition={{ duration: 0.35, ease: EDITORIAL_EASE }}
+            className="inline-flex items-center justify-center"
+          >
+            <Heart className={`h-4 w-4 ${wishlisted ? 'fill-current' : ''}`} aria-hidden="true" />
+          </motion.span>
+        </motion.button>
       </div>
 
       <div className={`flex flex-1 flex-col justify-between bg-white ${compact ? 'p-3' : 'p-3.5 sm:p-4'}`}>
@@ -75,7 +91,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   compact ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
                 }`}
               >
-                <Link to={`/products/${product.slug}`} className="hover:text-[#0F3D2E]">
+                <Link to={`/products/${product.slug}`} className="transition-colors hover:text-[#0F3D2E]">
                   {product.name}
                 </Link>
               </h3>
@@ -83,9 +99,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <Link
               to={`/products/${product.slug}`}
               aria-label={`View ${product.name} details`}
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#14201B]/10 text-[#46544E] transition-colors hover:border-[#0F3D2E] hover:text-[#0F3D2E]"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#14201B]/10 text-[#46544E] transition-all duration-200 group-hover:border-[#0F3D2E]/40 group-hover:bg-[#DCE5DC]/40 group-hover:text-[#0F3D2E]"
             >
-              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              <ArrowUpRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -135,48 +151,73 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Add to Cart / Quantity Stepper */}
         <div className={compact ? 'mt-2.5' : 'mt-3'}>
-          {qty === 0 ? (
-            <button
-              type="button"
-              onClick={() => addItem(product)}
-              className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#0F3D2E] font-semibold text-[#F7F4ED] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0A2A20] ${
-                compact ? 'px-3 py-1.5 text-[11px]' : 'px-3.5 py-2 text-xs'
-              }`}
-            >
-              <ShoppingCart className="h-3 w-3 text-[#B8934A]" aria-hidden="true" />
-              <span>Add to Cart</span>
-            </button>
-          ) : (
-            <div className="flex items-center gap-1.5">
-              <div className="inline-flex flex-1 items-center justify-between rounded-full border border-[#0F3D2E]/25 bg-[#DCE5DC]/60 px-1.5 py-0.5">
-                <button
-                  type="button"
-                  onClick={() => updateQuantity(product.id, -1)}
-                  aria-label={`Decrease ${product.name} quantity`}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#0F3D2E] shadow-xs hover:bg-[#0F3D2E] hover:text-white"
-                >
-                  <Minus className="h-2.5 w-2.5" />
-                </button>
-                <span className="text-[10px] font-semibold text-[#0F3D2E]">{qty} in Cart</span>
-                <button
-                  type="button"
-                  onClick={() => updateQuantity(product.id, 1)}
-                  aria-label={`Increase ${product.name} quantity`}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#0F3D2E] shadow-xs hover:bg-[#0F3D2E] hover:text-white"
-                >
-                  <Plus className="h-2.5 w-2.5" />
-                </button>
-              </div>
-              <Link
-                to="/enquiry"
-                className="inline-flex items-center justify-center rounded-full bg-[#0F3D2E] px-2.5 py-1 text-[10px] font-semibold text-[#F7F4ED] hover:bg-[#0A2A20]"
+          <AnimatePresence mode="wait" initial={false}>
+            {qty === 0 ? (
+              <motion.button
+                key="add-btn"
+                type="button"
+                onClick={() => addItem(product)}
+                initial={prefersReduced ? false : { opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                whileTap={prefersReduced ? undefined : { scale: 0.95 }}
+                transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
+                className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#0F3D2E] font-semibold text-[#F7F4ED] shadow-xs transition-colors duration-200 hover:bg-[#0A2A20] ${
+                  compact ? 'px-3 py-1.5 text-[11px]' : 'px-3.5 py-2 text-xs'
+                }`}
               >
-                Cart
-              </Link>
-            </div>
-          )}
+                <ShoppingCart className="h-3 w-3 text-[#B8934A]" aria-hidden="true" />
+                <span>Add to Cart</span>
+              </motion.button>
+            ) : (
+              <motion.div
+                key="stepper-row"
+                initial={prefersReduced ? false : { opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
+                className="flex items-center gap-1.5"
+              >
+                <div className="inline-flex flex-1 items-center justify-between rounded-full border border-[#0F3D2E]/25 bg-[#DCE5DC]/60 px-1.5 py-0.5">
+                  <motion.button
+                    type="button"
+                    whileTap={prefersReduced ? undefined : { scale: 0.85 }}
+                    onClick={() => updateQuantity(product.id, -1)}
+                    aria-label={`Decrease ${product.name} quantity`}
+                    className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#0F3D2E] shadow-xs transition-colors hover:bg-[#0F3D2E] hover:text-white"
+                  >
+                    <Minus className="h-2.5 w-2.5" />
+                  </motion.button>
+                  <motion.span
+                    key={qty}
+                    initial={prefersReduced ? false : { scale: 0.8 }}
+                    animate={{ scale: 1 }}
+                    transition={SPRING_SNAPPY}
+                    className="text-[10px] font-semibold text-[#0F3D2E]"
+                  >
+                    {qty} in Cart
+                  </motion.span>
+                  <motion.button
+                    type="button"
+                    whileTap={prefersReduced ? undefined : { scale: 0.85 }}
+                    onClick={() => updateQuantity(product.id, 1)}
+                    aria-label={`Increase ${product.name} quantity`}
+                    className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white text-[#0F3D2E] shadow-xs transition-colors hover:bg-[#0F3D2E] hover:text-white"
+                  >
+                    <Plus className="h-2.5 w-2.5" />
+                  </motion.button>
+                </div>
+                <Link
+                  to="/enquiry"
+                  className="inline-flex items-center justify-center rounded-full bg-[#0F3D2E] px-2.5 py-1 text-[10px] font-semibold text-[#F7F4ED] transition-colors hover:bg-[#0A2A20]"
+                >
+                  Cart
+                </Link>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 };

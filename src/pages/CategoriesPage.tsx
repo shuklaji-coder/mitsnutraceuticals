@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Search, ShieldCheck } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
-import { EDITORIAL_EASE } from '../components/MotionPrimitives';
+import { EDITORIAL_EASE, ScrollFadeUp, SPRING_SNAPPY } from '../components/MotionPrimitives';
 
 export const CategoriesPage: React.FC = () => {
   const prefersReduced = useReducedMotion();
@@ -36,7 +36,7 @@ export const CategoriesPage: React.FC = () => {
       className="pt-28 pb-24 sm:pt-36"
     >
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <ScrollFadeUp className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7A5C22]">
               Health &amp; Clinical Ranges
@@ -57,18 +57,27 @@ export const CategoriesPage: React.FC = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search categories..."
-              className="w-full rounded-full border border-[#14201B]/15 bg-white py-2.5 pr-4 pl-10 text-sm text-[#14201B] focus:border-[#0F3D2E] focus:outline-none"
+              className="w-full rounded-full border border-[#14201B]/15 bg-white py-2.5 pr-4 pl-10 text-sm text-[#14201B] transition-shadow focus:border-[#0F3D2E] focus:shadow-[0_0_0_3px_rgba(15,61,46,0.08)] focus:outline-none"
             />
           </div>
-        </div>
+        </ScrollFadeUp>
 
         <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {enrichedCategories.map((cat) => (
-            <article
+          {enrichedCategories.map((cat, idx) => (
+            <motion.article
               key={cat.id}
-              className="group flex flex-col overflow-hidden rounded-[22px] border border-[#14201B]/10 bg-white shadow-[0_12px_34px_-16px_rgba(15,61,46,0.12)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_22px_46px_-18px_rgba(15,61,46,0.2)]"
+              layout
+              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 20, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              whileHover={prefersReduced ? undefined : { y: -5 }}
+              transition={{
+                ...SPRING_SNAPPY,
+                opacity: { duration: prefersReduced ? 0 : 0.45, delay: prefersReduced ? 0 : Math.min(idx * 0.05, 0.3), ease: EDITORIAL_EASE },
+                y: { duration: prefersReduced ? 0 : 0.45, delay: prefersReduced ? 0 : Math.min(idx * 0.05, 0.3), ease: EDITORIAL_EASE },
+              }}
+              className="group flex flex-col overflow-hidden rounded-[22px] border border-[#14201B]/10 bg-white shadow-[0_12px_34px_-16px_rgba(15,61,46,0.12)] transition-shadow duration-300 hover:border-[#0F3D2E]/25 hover:shadow-[0_22px_46px_-18px_rgba(15,61,46,0.22)] will-change-transform"
             >
-              <Link to={`/products?category=${cat.id}`} className="relative block h-48 overflow-hidden bg-[#EFEAE0]">
+              <Link to={`/products?category=${cat.id}`} className="card-sheen relative block h-48 overflow-hidden bg-[#EFEAE0]">
                 <img
                   src={cat.image}
                   alt={cat.imageAlt}
@@ -137,7 +146,7 @@ export const CategoriesPage: React.FC = () => {
                   </Link>
                 </div>
               </div>
-            </article>
+            </motion.article>
           ))}
         </div>
       </div>

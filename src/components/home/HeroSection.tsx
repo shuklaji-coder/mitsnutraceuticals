@@ -128,12 +128,16 @@ export const HeroSection: React.FC = () => {
               className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-75 blur-2xl"
             />
             <div className="relative z-10 flex h-full w-full items-center justify-center px-0 pt-[68px] pb-[118px]">
-              <img
+              <motion.img
+                key={`hero-img-${currentSlide.id}`}
                 src={currentSlide.image}
                 alt={currentSlide.alt}
                 loading="eager"
                 decoding="sync"
-                className="h-full w-full object-contain drop-shadow-[0_18px_40px_rgba(20,32,27,0.16)]"
+                initial={prefersReduced ? false : { scale: 1.03 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 2.1, ease: EDITORIAL_EASE }}
+                className="h-full w-full object-contain drop-shadow-[0_18px_40px_rgba(20,32,27,0.16)] will-change-transform"
               />
             </div>
             <div
@@ -201,17 +205,19 @@ export const HeroSection: React.FC = () => {
             </div>
 
             <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-[#14201B]/15 bg-[#EFEAE0]/80 p-1">
-              <button
+              <motion.button
                 type="button"
                 onClick={goPrev}
+                whileTap={prefersReduced ? undefined : { scale: 0.88 }}
                 aria-label="Previous slide"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#14201B] transition-colors hover:bg-[#DCE5DC] focus-visible:outline-offset-0"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
                 onClick={() => setIsPaused((p) => !p)}
+                whileTap={prefersReduced ? undefined : { scale: 0.88 }}
                 aria-label={isPaused ? 'Resume 2-second slideshow' : 'Pause slideshow'}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#0F3D2E] transition-colors hover:bg-[#DCE5DC] focus-visible:outline-offset-0"
               >
@@ -220,15 +226,16 @@ export const HeroSection: React.FC = () => {
                 ) : (
                   <Pause className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
                 onClick={goNext}
+                whileTap={prefersReduced ? undefined : { scale: 0.88 }}
                 aria-label="Next slide"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#14201B] transition-colors hover:bg-[#DCE5DC] focus-visible:outline-offset-0"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </motion.button>
             </div>
           </div>
         </div>

@@ -24,7 +24,12 @@ import { useCatalog } from '../context/CatalogContext';
 import { useEnquiry } from '../context/EnquiryContext';
 import { useWishlist } from '../context/WishlistContext';
 import { CERTIFICATIONS, COMPANY_INFO } from '../data/mitsData';
-import { EDITORIAL_EASE } from '../components/MotionPrimitives';
+import {
+  EDITORIAL_EASE,
+  ScrollFadeUp,
+  ScrollRevealScale,
+  SPRING_SNAPPY,
+} from '../components/MotionPrimitives';
 import { SmartImage } from '../components/SmartImage';
 import { ProductCard } from '../components/ProductCard';
 
@@ -164,9 +169,9 @@ export const ProductDetailPage: React.FC = () => {
         {/* Main 2-Column Product Showcase */}
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
           {/* Left Sticky Image Gallery Column */}
-          <div className="lg:col-span-5">
+          <ScrollRevealScale className="lg:col-span-5">
             <div className="lg:sticky lg:top-28 space-y-4">
-              <div className="group relative overflow-hidden rounded-[26px] border border-[#14201B]/12 bg-white shadow-[0_18px_46px_-20px_rgba(15,61,46,0.18)]">
+              <div className="card-sheen group relative overflow-hidden rounded-[26px] border border-[#14201B]/12 bg-white shadow-[0_18px_46px_-20px_rgba(15,61,46,0.18)]">
                 <SmartImage
                   src={product.image}
                   alt={product.imageAlt}
@@ -201,7 +206,7 @@ export const ProductDetailPage: React.FC = () => {
                   <p className="mt-1.5 text-[11px] font-semibold text-[#14201B]">WHO-GMP</p>
                   <p className="text-[10px] text-[#46544E]">Quality Tested</p>
                 </div>
-                <div className="rounded-[16px] border border-[#14201B]/10 bg-white p-3 text-center">
+                <div className="rounded-[16px] border border-[#14201B]/10 bg-white p-3 text-center transition-transform duration-200 hover:-translate-y-0.5">
                   <Package className="mx-auto h-4 w-4 text-[#0F3D2E]" />
                   <p className="mt-1.5 text-[11px] font-semibold text-[#14201B]">
                     {product.packSize}
@@ -210,7 +215,7 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </ScrollRevealScale>
 
           {/* Right Product Details & Purchase Controls */}
           <div className="lg:col-span-7">
@@ -284,8 +289,9 @@ export const ProductDetailPage: React.FC = () => {
                       </button>
                     </div>
 
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={prefersReduced ? undefined : { scale: 0.96 }}
                       onClick={handleAddSelectedToCart}
                       className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#0F3D2E] px-6 py-3.5 text-sm font-semibold text-[#F7F4ED] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#0A2A20]"
                     >
@@ -293,15 +299,16 @@ export const ProductDetailPage: React.FC = () => {
                       <span>
                         Add to Cart · ₹{(product.price * selectedQty).toLocaleString('en-IN')}
                       </span>
-                    </button>
+                    </motion.button>
 
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={prefersReduced ? undefined : { scale: 0.96 }}
                       onClick={handleBookNow}
                       className="inline-flex items-center justify-center gap-2 rounded-full border border-[#0F3D2E] bg-[#DCE5DC]/60 px-6 py-3.5 text-sm font-semibold text-[#0F3D2E] transition-colors hover:bg-[#0F3D2E] hover:text-[#F7F4ED]"
                     >
                       <span>Book Now</span>
-                    </button>
+                    </motion.button>
                   </>
                 ) : (
                   <>
@@ -341,8 +348,9 @@ export const ProductDetailPage: React.FC = () => {
               </div>
 
               <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[#14201B]/8 pt-4">
-                <button
+                <motion.button
                   type="button"
+                  whileTap={prefersReduced ? undefined : { scale: 0.94 }}
                   onClick={() => toggleWishlist(product)}
                   aria-pressed={wishlisted}
                   className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors ${
@@ -351,9 +359,19 @@ export const ProductDetailPage: React.FC = () => {
                       : 'border-[#14201B]/15 bg-[#F7F4ED] text-[#14201B] hover:border-red-300 hover:text-red-600'
                   }`}
                 >
-                  <Heart className={`h-3.5 w-3.5 ${wishlisted ? 'fill-current' : ''}`} />
+                  <motion.span
+                    animate={
+                      wishlisted && !prefersReduced
+                        ? { scale: [1, 1.35, 1] }
+                        : { scale: 1 }
+                    }
+                    transition={SPRING_SNAPPY}
+                    className="inline-flex"
+                  >
+                    <Heart className={`h-3.5 w-3.5 ${wishlisted ? 'fill-current' : ''}`} />
+                  </motion.span>
                   <span>{wishlisted ? 'Saved in Wishlist' : 'Add to Wishlist'}</span>
-                </button>
+                </motion.button>
                 <a
                   href={waHref}
                   target="_blank"
@@ -425,96 +443,118 @@ export const ProductDetailPage: React.FC = () => {
               </div>
 
               <div className="p-5 sm:p-6">
-                {activeTab === 'specs' && (
-                  <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="rounded-[14px] bg-[#F7F4ED] p-3.5">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
-                        Composition Summary
-                      </dt>
-                      <dd className="mt-1 text-sm font-medium text-[#14201B]">
-                        {product.compositionSummary}
-                      </dd>
-                    </div>
-                    <div className="rounded-[14px] bg-[#F7F4ED] p-3.5">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
-                        Flavour / Variant
-                      </dt>
-                      <dd className="mt-1 text-sm font-medium text-[#14201B]">
-                        {product.flavourOrVariant}
-                      </dd>
-                    </div>
-                    <div className="rounded-[14px] bg-[#F7F4ED] p-3.5">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
-                        Pack Size
-                      </dt>
-                      <dd className="mt-1 text-sm font-medium text-[#14201B]">
-                        {product.packSize}
-                      </dd>
-                    </div>
-                    <div className="rounded-[14px] bg-[#F7F4ED] p-3.5">
-                      <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
-                        Dosage Format
-                      </dt>
-                      <dd className="mt-1 text-sm font-medium text-[#14201B]">
-                        {product.format}
-                      </dd>
-                    </div>
-                    {categoryInfo && (
-                      <div className="rounded-[14px] bg-[#F7F4ED] p-3.5 sm:col-span-2">
+                <AnimatePresence mode="wait">
+                  {activeTab === 'specs' && (
+                    <motion.dl
+                      key="tab-specs"
+                      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+                      className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+                    >
+                      <div className="rounded-[14px] bg-[#F7F4ED] p-3.5">
                         <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
-                          Therapeutic Category ({categoryInfo.needLabel})
+                          Composition Summary
                         </dt>
-                        <dd className="mt-1 text-sm text-[#14201B]">
-                          {categoryInfo.shortDescription}
+                        <dd className="mt-1 text-sm font-medium text-[#14201B]">
+                          {product.compositionSummary}
                         </dd>
                       </div>
-                    )}
-                  </dl>
-                )}
-
-                {activeTab === 'guidance' && (
-                  <div className="space-y-3 text-sm leading-relaxed text-[#46544E]">
-                    <p>
-                      <strong className="text-[#14201B]">Administration:</strong>{' '}
-                      {product.format === 'Powder Tin'
-                        ? 'Reconstitute the recommended scoop quantity in lukewarm water or milk as advised by a healthcare professional, and consume immediately after preparation.'
-                        : product.format === 'Oral Liquid / Oil'
-                          ? 'Measure carefully with a clean dosing spoon or enteral feeding guidance provided by your hospital nutritionist.'
-                          : 'Take with water after meals or as directed by your physician or clinical dietitian.'}
-                    </p>
-                    <p>
-                      <strong className="text-[#14201B]">Storage:</strong> Store tightly closed in
-                      a cool, dry place away from direct sunlight and moisture. Keep out of reach of
-                      children.
-                    </p>
-                    <p className="text-xs text-[#46544E]/85">
-                      Note: Not for parenteral use. Consult a qualified clinician for individual
-                      nutritional protocols.
-                    </p>
-                  </div>
-                )}
-
-                {activeTab === 'quality' && (
-                  <div>
-                    <p className="text-sm text-[#46544E]">
-                      Formulated for {COMPANY_INFO.name} (Vasai (W), Est. {COMPANY_INFO.foundedYear})
-                      under audited food-safety and quality standards:
-                    </p>
-                    <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                      {CERTIFICATIONS.map((cert) => (
-                        <div
-                          key={cert.code}
-                          className="rounded-[14px] border border-[#14201B]/10 bg-[#F7F4ED] p-3"
-                        >
-                          <p className="font-serif text-sm font-medium text-[#0F3D2E]">
-                            {cert.label}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-[#46544E]">{cert.scope}</p>
+                      <div className="rounded-[14px] bg-[#F7F4ED] p-3.5">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
+                          Flavour / Variant
+                        </dt>
+                        <dd className="mt-1 text-sm font-medium text-[#14201B]">
+                          {product.flavourOrVariant}
+                        </dd>
+                      </div>
+                      <div className="rounded-[14px] bg-[#F7F4ED] p-3.5">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
+                          Pack Size
+                        </dt>
+                        <dd className="mt-1 text-sm font-medium text-[#14201B]">
+                          {product.packSize}
+                        </dd>
+                      </div>
+                      <div className="rounded-[14px] bg-[#F7F4ED] p-3.5">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
+                          Dosage Format
+                        </dt>
+                        <dd className="mt-1 text-sm font-medium text-[#14201B]">
+                          {product.format}
+                        </dd>
+                      </div>
+                      {categoryInfo && (
+                        <div className="rounded-[14px] bg-[#F7F4ED] p-3.5 sm:col-span-2">
+                          <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
+                            Therapeutic Category ({categoryInfo.needLabel})
+                          </dt>
+                          <dd className="mt-1 text-sm text-[#14201B]">
+                            {categoryInfo.shortDescription}
+                          </dd>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                      )}
+                    </motion.dl>
+                  )}
+
+                  {activeTab === 'guidance' && (
+                    <motion.div
+                      key="tab-guidance"
+                      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+                      className="space-y-3 text-sm leading-relaxed text-[#46544E]"
+                    >
+                      <p>
+                        <strong className="text-[#14201B]">Administration:</strong>{' '}
+                        {product.format === 'Powder Tin'
+                          ? 'Reconstitute the recommended scoop quantity in lukewarm water or milk as advised by a healthcare professional, and consume immediately after preparation.'
+                          : product.format === 'Oral Liquid / Oil'
+                            ? 'Measure carefully with a clean dosing spoon or enteral feeding guidance provided by your hospital nutritionist.'
+                            : 'Take with water after meals or as directed by your physician or clinical dietitian.'}
+                      </p>
+                      <p>
+                        <strong className="text-[#14201B]">Storage:</strong> Store tightly closed in
+                        a cool, dry place away from direct sunlight and moisture. Keep out of reach of
+                        children.
+                      </p>
+                      <p className="text-xs text-[#46544E]/85">
+                        Note: Not for parenteral use. Consult a qualified clinician for individual
+                        nutritional protocols.
+                      </p>
+                    </motion.div>
+                  )}
+
+                  {activeTab === 'quality' && (
+                    <motion.div
+                      key="tab-quality"
+                      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+                    >
+                      <p className="text-sm text-[#46544E]">
+                        Formulated for {COMPANY_INFO.name} (Vasai (W), Est. {COMPANY_INFO.foundedYear})
+                        under audited food-safety and quality standards:
+                      </p>
+                      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                        {CERTIFICATIONS.map((cert) => (
+                          <div
+                            key={cert.code}
+                            className="rounded-[14px] border border-[#14201B]/10 bg-[#F7F4ED] p-3"
+                          >
+                            <p className="font-serif text-sm font-medium text-[#0F3D2E]">
+                              {cert.label}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-[#46544E]">{cert.scope}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
           </div>
@@ -523,7 +563,7 @@ export const ProductDetailPage: React.FC = () => {
         {/* Related Formulations */}
         {relatedProducts.length > 0 && (
           <section aria-labelledby="related-heading" className="mt-20 border-t border-[#14201B]/10 pt-14">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <ScrollFadeUp className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7A5C22]">
                   Explore More
@@ -541,11 +581,13 @@ export const ProductDetailPage: React.FC = () => {
               >
                 View all {products.length} products →
               </Link>
-            </div>
+            </ScrollFadeUp>
 
             <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {relatedProducts.map((rel) => (
-                <ProductCard key={rel.id} product={rel} />
+              {relatedProducts.map((rel, idx) => (
+                <ScrollFadeUp key={rel.id} index={idx}>
+                  <ProductCard product={rel} />
+                </ScrollFadeUp>
               ))}
             </div>
           </section>
