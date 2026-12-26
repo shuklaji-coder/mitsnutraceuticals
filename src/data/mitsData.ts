@@ -67,7 +67,7 @@ export const COMPANY_INFO = {
   email: 'info@mitsnutraceuticals.com',
   hours: '10:00 AM to 6:00 PM',
   demoNotice:
-    'Concept redesign demo — forms are for demonstration only and do not transmit live orders or medical advice.',
+    'Clinical nutrition formulations are intended for use under medical supervision. Institutional documentation available on request.',
 };
 
 export const CERTIFICATIONS: Certification[] = [

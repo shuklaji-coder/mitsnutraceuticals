@@ -26,10 +26,13 @@ import {
   RotateCcw,
   Activity,
   FileDown,
+  LogOut,
+  ShieldAlert,
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { ProductEntryModal } from '../components/admin/ProductEntryModal';
 import { CategoryEntryModal } from '../components/admin/CategoryEntryModal';
+import { formatFirebaseAuthError, useAuth } from '../context/AuthContext';
 import { EnquiryStatus, useCatalog } from '../context/CatalogContext';
 import { CERTIFICATIONS, COMPANY_INFO, Product, ProductCategory, QUALITY_STEPS } from '../data/mitsData';
 import { firebaseConfig } from '../lib/firebase';
@@ -38,7 +41,20 @@ import { EDITORIAL_EASE } from '../components/MotionPrimitives';
 
 type AdminTab = 'overview' | 'products' | 'enquiries' | 'company' | 'firebase';
 
-const AUTH_SESSION_KEY = 'mits_admin_unlocked_v1';
+const DEFAULT_ADMIN_EMAILS = [
+  'admin@mitsnutraceuticals.com',
+  'info@mitsnutraceuticals.com',
+  'shuklarohan388@gmail.com',
+];
+
+const ENV_ADMIN_EMAILS = String(import.meta.env.VITE_ADMIN_EMAILS || '')
+  .split(',')
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
+
+const AUTHORIZED_ADMIN_EMAILS = Array.from(
+  new Set([...DEFAULT_ADMIN_EMAILS, ...ENV_ADMIN_EMAILS]),
+);
 
 const NAV_ITEMS: { id: AdminTab; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'overview', label: 'Overview', Icon: LayoutDashboard },
@@ -73,16 +89,15 @@ export const AdminPage: React.FC = () => {
     resetToDefaults,
   } = useCatalog();
 
-  const [unlocked, setUnlocked] = useState<boolean>(() => {
-    try {
-      return window.sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const [emailInput, setEmailInput] = useState('admin@mitsnutraceuticals.com');
-  const [passInput, setPassInput] = useState('mits2013');
+  const { user, loading: authLoading, signInWithGoogle, signInWithEmail, signOut } = useAuth();
+  const [emailInput, setEmailInput] = useState('');
+  const [passInput, setPassInput] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  const isAuthorizedAdmin = Boolean(
+    user?.email && AUTHORIZED_ADMIN_EMAILS.includes(user.email.toLowerCase()),
+  );
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -115,28 +130,37 @@ export const AdminPage: React.FC = () => {
     }, 4500);
   };
 
-  const handleUnlock = (e: React.FormEvent) => {
+  const handleEmailSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passInput.trim() === 'mits2013' || passInput.trim() === 'admin123') {
-      setAuthError(null);
-      setUnlocked(true);
-      try {
-        window.sessionStorage.setItem(AUTH_SESSION_KEY, 'true');
-      } catch {
-        // Ignore session storage errors
-      }
+    if (!emailInput.trim() || !passInput) {
+      setAuthError('Please enter your authorized admin email and password.');
       return;
     }
-    setAuthError('Invalid passcode. Use demo passcode: mits2013');
+    setAuthError(null);
+    setSigningIn(true);
+    try {
+      await signInWithEmail(emailInput.trim(), passInput);
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err));
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleGoogleAdminSignIn = async () => {
+    setAuthError(null);
+    setSigningIn(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err));
+    } finally {
+      setSigningIn(false);
+    }
   };
 
   const handleLock = () => {
-    setUnlocked(false);
-    try {
-      window.sessionStorage.removeItem(AUTH_SESSION_KEY);
-    } catch {
-      // Ignore
-    }
+    void signOut();
   };
 
   const stats = useMemo(() => {
@@ -246,8 +270,21 @@ export const AdminPage: React.FC = () => {
     showNotice('Catalog restored to original 15 MITSPro formulations.');
   };
 
-  // ================= ADMIN UNLOCK GATE =================
-  if (!unlocked) {
+  // ================= ADMIN AUTH GATE =================
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0F3D2E] px-4 text-[#F7F4ED]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#F7F4ED]/30 border-t-[#B8934A]" />
+          <p className="text-xs uppercase tracking-[0.18em] text-[#DCE5DC]">
+            Verifying Admin Session
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user || !isAuthorizedAdmin) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0F3D2E] px-4 py-12 text-[#F7F4ED]">
         <motion.div
@@ -260,59 +297,120 @@ export const AdminPage: React.FC = () => {
             <BrandMark />
             <span className="inline-flex items-center gap-1 rounded-full bg-[#0F3D2E]/10 px-3 py-1 text-[11px] font-semibold text-[#0F3D2E]">
               <Lock className="h-3 w-3" />
-              Admin
+              Admin Auth
             </span>
           </div>
 
-          <h1 className="mt-6 font-serif text-3xl font-normal tracking-tight text-[#14201B]">
-            Mits Admin Console
-          </h1>
-          <p className="mt-2 text-sm text-[#46544E]">
-            Manage formulations, product entry, enquiries, and Firebase sync for{' '}
-            <span className="font-medium text-[#0F3D2E]">{firebaseConfig.projectId}</span>.
-          </p>
+          {user && !isAuthorizedAdmin ? (
+            <div className="mt-6">
+              <div className="flex items-center gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+                <ShieldAlert className="h-5 w-5 shrink-0 text-amber-700" />
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider">Access Restricted</p>
+                  <p className="mt-0.5 text-xs">
+                    Signed in as <strong>{user.email}</strong>, which is not in the authorized
+                    admin allowlist.
+                  </p>
+                </div>
+              </div>
 
-          <form onSubmit={handleUnlock} className="mt-6 space-y-4">
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
-                Admin Email
-              </label>
-              <input
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                className="mt-1.5 w-full rounded-[12px] border border-[#14201B]/15 bg-white px-4 py-2.5 text-sm focus:border-[#0F3D2E] focus:outline-none"
-              />
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F3D2E] px-6 py-3 text-sm font-medium text-[#F7F4ED] shadow-sm transition-transform hover:-translate-y-0.5"
+              >
+                <LogOut className="h-4 w-4 text-[#B8934A]" />
+                <span>Sign Out &amp; Switch Account</span>
+              </button>
             </div>
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
-                Passcode
-              </label>
-              <input
-                type="password"
-                value={passInput}
-                onChange={(e) => setPassInput(e.target.value)}
-                className="mt-1.5 w-full rounded-[12px] border border-[#14201B]/15 bg-white px-4 py-2.5 text-sm focus:border-[#0F3D2E] focus:outline-none"
-              />
-              <p className="mt-1.5 text-[11px] text-[#46544E]">
-                Demo passcode pre-filled: <code className="font-semibold">mits2013</code>
+          ) : (
+            <>
+              <h1 className="mt-6 font-serif text-3xl font-normal tracking-tight text-[#14201B]">
+                Mits Admin Console
+              </h1>
+              <p className="mt-2 text-sm text-[#46544E]">
+                Sign in with an authorized administrator account for{' '}
+                <span className="font-medium text-[#0F3D2E]">{firebaseConfig.projectId}</span>.
               </p>
-            </div>
 
-            {authError && (
-              <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-                {authError}
-              </p>
-            )}
+              <button
+                type="button"
+                disabled={signingIn}
+                onClick={() => void handleGoogleAdminSignIn()}
+                className="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-[#14201B]/15 bg-white px-5 py-3 text-sm font-semibold text-[#14201B] shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#0F3D2E] disabled:opacity-60"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                  />
+                </svg>
+                <span>Continue with Google (Admin)</span>
+              </button>
 
-            <button
-              type="submit"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F3D2E] px-6 py-3 text-sm font-medium text-[#F7F4ED] shadow-sm transition-transform hover:-translate-y-0.5"
-            >
-              <Unlock className="h-4 w-4 text-[#B8934A]" />
-              <span>Open Admin Panel</span>
-            </button>
-          </form>
+              <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#46544E]">
+                <span className="h-px flex-1 bg-[#14201B]/12" />
+                <span>or email sign in</span>
+                <span className="h-px flex-1 bg-[#14201B]/12" />
+              </div>
+
+              <form onSubmit={(e) => void handleEmailSignIn(e)} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                    Admin Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="admin@mitsnutraceuticals.com"
+                    className="mt-1.5 w-full rounded-[12px] border border-[#14201B]/15 bg-white px-4 py-2.5 text-sm focus:border-[#0F3D2E] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={passInput}
+                    onChange={(e) => setPassInput(e.target.value)}
+                    placeholder="Enter Firebase password"
+                    className="mt-1.5 w-full rounded-[12px] border border-[#14201B]/15 bg-white px-4 py-2.5 text-sm focus:border-[#0F3D2E] focus:outline-none"
+                  />
+                </div>
+
+                {authError && (
+                  <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                    {authError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={signingIn}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F3D2E] px-6 py-3 text-sm font-medium text-[#F7F4ED] shadow-sm transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+                >
+                  <Unlock className="h-4 w-4 text-[#B8934A]" />
+                  <span>{signingIn ? 'Signing in...' : 'Sign In to Admin'}</span>
+                </button>
+              </form>
+            </>
+          )}
 
           <div className="mt-6 border-t border-[#14201B]/10 pt-4 text-center">
             <Link
