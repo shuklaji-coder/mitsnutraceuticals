@@ -29,8 +29,9 @@ import {
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { ProductEntryModal } from '../components/admin/ProductEntryModal';
+import { CategoryEntryModal } from '../components/admin/CategoryEntryModal';
 import { EnquiryStatus, useCatalog } from '../context/CatalogContext';
-import { CERTIFICATIONS, COMPANY_INFO, Product, QUALITY_STEPS } from '../data/mitsData';
+import { CERTIFICATIONS, COMPANY_INFO, Product, ProductCategory, QUALITY_STEPS } from '../data/mitsData';
 import { firebaseConfig } from '../lib/firebase';
 import { downloadInvoicePdf } from '../lib/invoicePdf';
 import { EDITORIAL_EASE } from '../components/MotionPrimitives';
@@ -65,6 +66,7 @@ export const AdminPage: React.FC = () => {
     analyticsSupported,
     deleteProduct,
     toggleFeatured,
+    deleteCategory,
     updateEnquiryStatus,
     deleteEnquiry,
     seedDefaultsToFirestore,
@@ -93,6 +95,11 @@ export const AdminPage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  // Category modal state
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<ProductCategory | null>(null);
+  const [confirmDeleteCatId, setConfirmDeleteCatId] = useState<string | null>(null);
 
   // Enquiry filters
   const [enquiryFilter, setEnquiryFilter] = useState<'all' | EnquiryStatus>('all');
@@ -204,6 +211,26 @@ export const AdminPage: React.FC = () => {
       syncedToCloud
         ? 'Product deleted from catalog & Firebase Firestore.'
         : 'Product deleted from catalog (local sync).',
+    );
+  };
+
+  const openAddCategoryModal = () => {
+    setEditingCategory(null);
+    setCatModalOpen(true);
+  };
+
+  const openEditCategoryModal = (cat: ProductCategory) => {
+    setEditingCategory(cat);
+    setCatModalOpen(true);
+  };
+
+  const handleConfirmDeleteCategory = async (catId: string) => {
+    const { syncedToCloud } = await deleteCategory(catId);
+    setConfirmDeleteCatId(null);
+    showNotice(
+      syncedToCloud
+        ? 'Category deleted from catalog & Firebase Firestore.'
+        : 'Category deleted from catalog (local sync).',
     );
   };
 
@@ -608,6 +635,14 @@ export const AdminPage: React.FC = () => {
                       </button>
                       <button
                         type="button"
+                        onClick={openAddCategoryModal}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#B8934A]/60 bg-[#B8934A]/20 px-4 py-2 text-xs font-semibold text-[#F7F4ED]"
+                      >
+                        <Plus className="h-3.5 w-3.5 text-[#B8934A]" />
+                        <span>New Category</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={handleSyncToFirestore}
                         disabled={syncingCloud}
                         className="inline-flex items-center gap-1.5 rounded-full border border-[#F7F4ED]/25 px-4 py-2 text-xs font-medium text-[#F7F4ED] hover:bg-[#F7F4ED]/10"
@@ -966,31 +1001,83 @@ export const AdminPage: React.FC = () => {
           {activeTab === 'company' && (
             <div className="space-y-8">
               <div className="rounded-[22px] border border-[#14201B]/10 bg-white p-6">
-                <h2 className="font-serif text-xl text-[#14201B]">
-                  Clinical Categories ({categories.length})
-                </h2>
-                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-serif text-xl text-[#14201B]">
+                      Manage Categories ({categories.length})
+                    </h2>
+                    <p className="text-xs text-[#46544E]">
+                      Add, edit, or remove categories — synced directly with the live website and
+                      product entry dropdown.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openAddCategoryModal}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-[#F7F4ED] shadow-xs hover:bg-[#0A2A20]"
+                  >
+                    <Plus className="h-3.5 w-3.5 text-[#B8934A]" />
+                    <span>Add Category</span>
+                  </button>
+                </div>
+
+                <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {categoryCounts.map((cat) => (
                     <div
                       key={cat.id}
-                      className="flex items-start gap-3.5 rounded-[16px] border border-[#14201B]/10 bg-[#F7F4ED]/70 p-4"
+                      className="flex flex-col justify-between gap-3 rounded-[16px] border border-[#14201B]/10 bg-[#F7F4ED]/70 p-4"
                     >
-                      <img
-                        src={cat.image}
-                        alt={cat.imageAlt}
-                        className="h-14 w-14 shrink-0 rounded-[12px] object-cover"
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-serif text-base font-medium text-[#14201B]">
-                            {cat.name}
-                          </h3>
-                          <span className="rounded-full bg-[#DCE5DC] px-2 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
-                            {cat.count} SKUs
-                          </span>
+                      <div className="flex items-start gap-3.5">
+                        <img
+                          src={cat.image}
+                          alt={cat.imageAlt}
+                          className="h-14 w-14 shrink-0 rounded-[12px] object-cover"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-serif text-base font-medium text-[#14201B]">
+                              {cat.name}
+                            </h3>
+                            <span className="rounded-full bg-[#DCE5DC] px-2 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
+                              {cat.count} SKUs
+                            </span>
+                          </div>
+                          <p className="text-[11px] font-medium text-[#7A5C22]">{cat.needLabel}</p>
+                          <p className="mt-1 line-clamp-2 text-xs text-[#46544E]">
+                            {cat.shortDescription}
+                          </p>
                         </div>
-                        <p className="text-[11px] font-medium text-[#7A5C22]">{cat.needLabel}</p>
-                        <p className="mt-1 text-xs text-[#46544E]">{cat.shortDescription}</p>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-1.5 border-t border-[#14201B]/8 pt-2.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditCategoryModal(cat)}
+                          aria-label={`Edit ${cat.name}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#14201B]/12 bg-white px-3 py-1 text-[11px] font-medium text-[#0F3D2E] hover:bg-[#DCE5DC]/50"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          <span>Edit</span>
+                        </button>
+                        {confirmDeleteCatId === cat.id ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleConfirmDeleteCategory(cat.id)}
+                            className="rounded-full bg-red-600 px-3 py-1 text-[11px] font-semibold text-white"
+                          >
+                            Confirm Delete
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteCatId(cat.id)}
+                            aria-label={`Delete ${cat.name}`}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#14201B]/12 bg-white px-3 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>Delete</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -1150,6 +1237,14 @@ export const AdminPage: React.FC = () => {
         open={modalOpen}
         editingProduct={editingProduct}
         onClose={() => setModalOpen(false)}
+        onSaved={showNotice}
+      />
+
+      {/* Category Add / Edit Modal */}
+      <CategoryEntryModal
+        open={catModalOpen}
+        editingCategory={editingCategory}
+        onClose={() => setCatModalOpen(false)}
         onSaved={showNotice}
       />
     </div>

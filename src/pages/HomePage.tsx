@@ -4,6 +4,7 @@ import { EDITORIAL_EASE } from '../components/MotionPrimitives';
 import { HeroSection } from '../components/home/HeroSection';
 import { CertificationStrip } from '../components/home/CertificationStrip';
 import { PortfolioShowcaseSection } from '../components/home/PortfolioShowcaseSection';
+import { CategoriesStripSection } from '../components/home/CategoriesStripSection';
 import { FeaturedProductsCarousel } from '../components/home/FeaturedProductsCarousel';
 import { StorySection } from '../components/home/StorySection';
 import { QualityStickySection } from '../components/home/QualityStickySection';
@@ -22,6 +23,7 @@ export const HomePage: React.FC = () => {
       <HeroSection />
       <CertificationStrip />
       <PortfolioShowcaseSection />
+      <CategoriesStripSection />
       <FeaturedProductsCarousel />
       <StorySection />
       <QualityStickySection />

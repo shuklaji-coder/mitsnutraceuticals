@@ -13,7 +13,8 @@ import {
   PackageCheck,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
-import { CERTIFICATIONS, COMPANY_INFO, PRODUCT_CATEGORIES } from '../data/mitsData';
+import { useCatalog } from '../context/CatalogContext';
+import { CERTIFICATIONS, COMPANY_INFO } from '../data/mitsData';
 import { EDITORIAL_EASE } from './MotionPrimitives';
 
 const SERVICE_PILLARS = [
@@ -104,6 +105,7 @@ const SOCIAL_LINKS = [
 export const Footer: React.FC = () => {
   const prefersReduced = useReducedMotion();
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
+  const { categories } = useCatalog();
 
   return (
     <footer className="border-t border-[#14201B]/10 bg-[#14201B] text-[#F7F4ED]">
@@ -199,7 +201,7 @@ export const Footer: React.FC = () => {
               Clinical Categories
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm text-[#DCE5DC]/85">
-              {PRODUCT_CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <li key={cat.id}>
                   <Link
                     to={`/products?category=${cat.id}`}
@@ -221,6 +223,11 @@ export const Footer: React.FC = () => {
               <li>
                 <Link to="/" className="hover:text-[#F7F4ED]">
                   Home
+                </Link>
+              </li>
+              <li>
+                <Link to="/categories" className="hover:text-[#F7F4ED]">
+                  Categories
                 </Link>
               </li>
               <li>

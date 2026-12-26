@@ -1,11 +1,4 @@
-export type ProductCategoryId =
-  | 'protein'
-  | 'critical-care'
-  | 'diabetes'
-  | 'renal'
-  | 'pregnancy'
-  | 'bones-blood'
-  | 'daily-wellness';
+export type ProductCategoryId = string;
 
 export interface ProductCategory {
   id: ProductCategoryId;

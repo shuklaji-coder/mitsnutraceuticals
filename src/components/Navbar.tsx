@@ -11,6 +11,7 @@ import { EDITORIAL_EASE } from './MotionPrimitives';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
+  { label: 'Categories', to: '/categories' },
   { label: 'Products', to: '/products' },
   { label: 'About', to: '/about' },
   { label: 'Contact', to: '/contact' },

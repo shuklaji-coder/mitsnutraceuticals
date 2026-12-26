@@ -158,7 +158,7 @@ export const ProductEntryModal: React.FC<ProductEntryModalProps> = ({
       slug: cleanSlug,
       name: cleanName,
       categoryId,
-      categoryName: getCategoryName(categoryId),
+      categoryName: getCategoryName(categoryId, categories),
       descriptor: descriptor.trim(),
       format,
       image: image.trim() || '/images/product.png',
@@ -182,7 +182,7 @@ export const ProductEntryModal: React.FC<ProductEntryModalProps> = ({
     onClose();
   };
 
-  const previewCategoryName = getCategoryName(categoryId);
+  const previewCategoryName = getCategoryName(categoryId, categories);
 
   return (
     <AnimatePresence>

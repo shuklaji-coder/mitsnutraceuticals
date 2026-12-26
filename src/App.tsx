@@ -11,6 +11,7 @@ import { Footer } from './components/Footer';
 import { FloatingChatbot } from './components/FloatingChatbot';
 import { Preloader } from './components/Preloader';
 import { HomePage } from './pages/HomePage';
+import { CategoriesPage } from './pages/CategoriesPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { AboutPage } from './pages/AboutPage';
@@ -37,6 +38,7 @@ const AnimatedRoutes: React.FC = () => {
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/products/:slug" element={<ProductDetailPage />} />
         <Route path="/about" element={<AboutPage />} />

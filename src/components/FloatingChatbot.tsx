@@ -15,9 +15,9 @@ import {
 import {
   CERTIFICATIONS,
   COMPANY_INFO,
-  PRODUCT_CATEGORIES,
   QUALITY_STEPS,
   Product,
+  ProductCategory,
 } from '../data/mitsData';
 import { useCatalog } from '../context/CatalogContext';
 import { useAuth } from '../context/AuthContext';
@@ -51,6 +51,7 @@ function formatTime(): string {
 function buildBotReply(
   rawQuery: string,
   catalogProducts: Product[],
+  catalogCategories: ProductCategory[],
 ): Omit<ChatMessage, 'id' | 'sender' | 'timestamp'> {
   const q = rawQuery.trim().toLowerCase();
 
@@ -118,7 +119,7 @@ function buildBotReply(
   }
 
   // Category queries (supports English + Hinglish cues)
-  const matchedCats = PRODUCT_CATEGORIES.filter(
+  const matchedCats = catalogCategories.filter(
     (c) =>
       q.includes(c.name.toLowerCase()) ||
       q.includes(c.id.replace('-', ' ')) ||
@@ -146,7 +147,7 @@ function buildBotReply(
   // All products overview
   if (/\b(all|product|products|range|catalog|catalogue|list|15|mitspro|kya kya)\b/.test(q)) {
     return {
-      text: `Mits Nutraceuticals offers ${catalogProducts.length} clinical & daily nutrition formulations across 7 categories. Pick any category below or tap a featured formulation to enquire:`,
+      text: `Mits Nutraceuticals offers ${catalogProducts.length} clinical & daily nutrition formulations across ${catalogCategories.length} categories. Pick any category below or tap a featured formulation to enquire:`,
       showCategoryPicker: true,
       matchedProducts: catalogProducts.filter((p) => p.featured).slice(0, 4),
     };
@@ -215,7 +216,7 @@ export const FloatingChatbot: React.FC = () => {
   const typingTimerRef = useRef<number | null>(null);
   const { addItem, hasItem, totalCount } = useEnquiry();
   const { user } = useAuth();
-  const { products } = useCatalog();
+  const { products, categories } = useCatalog();
 
   useEffect(() => {
     if (!open) return;
@@ -260,7 +261,7 @@ export const FloatingChatbot: React.FC = () => {
 
     const delay = prefersReduced ? 0 : 260;
     typingTimerRef.current = window.setTimeout(() => {
-      const reply = buildBotReply(trimmed, products);
+      const reply = buildBotReply(trimmed, products, categories);
       const botMsg: ChatMessage = {
         id: `b-${Date.now() + 1}`,
         sender: 'bot',
@@ -444,7 +445,7 @@ export const FloatingChatbot: React.FC = () => {
                     {/* Interactive Category Picker inside Chat */}
                     {msg.showCategoryPicker && (
                       <div className="mt-2 flex max-w-[95%] flex-wrap gap-1.5">
-                        {PRODUCT_CATEGORIES.map((cat) => (
+                        {categories.map((cat) => (
                           <button
                             key={cat.id}
                             type="button"

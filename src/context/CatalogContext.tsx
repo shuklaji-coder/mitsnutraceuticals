@@ -58,6 +58,8 @@ interface CatalogContextValue {
   saveProduct: (product: Product) => Promise<{ syncedToCloud: boolean }>;
   deleteProduct: (productId: string) => Promise<{ syncedToCloud: boolean }>;
   toggleFeatured: (productId: string) => Promise<void>;
+  saveCategory: (category: ProductCategory) => Promise<{ syncedToCloud: boolean }>;
+  deleteCategory: (categoryId: string) => Promise<{ syncedToCloud: boolean }>;
   submitEnquiry: (
     payload: Omit<EnquirySubmission, 'id' | 'status' | 'createdAt'>,
   ) => Promise<EnquirySubmission>;
@@ -70,6 +72,7 @@ interface CatalogContextValue {
 
 const STORAGE_KEYS = {
   products: 'mits_catalog_products_v1',
+  categories: 'mits_catalog_categories_v1',
   enquiries: 'mits_admin_enquiries_v1',
   activities: 'mits_admin_activities_v1',
 };
@@ -123,8 +126,11 @@ async function compressImageToDataUrl(file: File): Promise<string> {
   });
 }
 
-export function getCategoryName(categoryId: ProductCategoryId): string {
-  return PRODUCT_CATEGORIES.find((c) => c.id === categoryId)?.name ?? 'Protein';
+export function getCategoryName(
+  categoryId: ProductCategoryId,
+  categoryList: ProductCategory[] = PRODUCT_CATEGORIES,
+): string {
+  return categoryList.find((c) => c.id === categoryId)?.name ?? 'Protein';
 }
 
 function normalizeProduct(p: Product): Product {
@@ -147,6 +153,9 @@ function normalizeProduct(p: Product): Product {
 export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [products, setProducts] = useState<Product[]>(() =>
     loadFromStorage<Product[]>(STORAGE_KEYS.products, PRODUCTS).map(normalizeProduct),
+  );
+  const [categories, setCategories] = useState<ProductCategory[]>(() =>
+    loadFromStorage<ProductCategory[]>(STORAGE_KEYS.categories, PRODUCT_CATEGORIES),
   );
   const [enquiries, setEnquiries] = useState<EnquirySubmission[]>(() =>
     loadFromStorage<EnquirySubmission[]>(STORAGE_KEYS.enquiries, []),
@@ -186,6 +195,10 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [products]);
 
   useEffect(() => {
+    saveToStorage(STORAGE_KEYS.categories, categories);
+  }, [categories]);
+
+  useEffect(() => {
     saveToStorage(STORAGE_KEYS.enquiries, enquiries);
   }, [enquiries]);
 
@@ -217,6 +230,20 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       },
     );
 
+    const categoriesQuery = query(collection(db, 'categories'));
+    const unsubCategories = onSnapshot(
+      categoriesQuery,
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const remote = snapshot.docs.map((d) => d.data() as ProductCategory);
+          setCategories(remote);
+        }
+      },
+      () => {
+        // Keep local categories when Firestore permissions are restricted
+      },
+    );
+
     const enquiriesQuery = query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'));
     const unsubEnquiries = onSnapshot(
       enquiriesQuery,
@@ -233,6 +260,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     return () => {
       unsubProducts();
+      unsubCategories();
       unsubEnquiries();
     };
   }, []);
@@ -241,7 +269,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
     async (product: Product): Promise<{ syncedToCloud: boolean }> => {
       const normalized: Product = {
         ...product,
-        categoryName: getCategoryName(product.categoryId),
+        categoryName: getCategoryName(product.categoryId, categories),
         imageAlt: product.imageAlt.trim() || `${product.name} clinical nutrition formulation`,
       };
 
@@ -275,7 +303,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { syncedToCloud: false };
       }
     },
-    [products, pushActivity],
+    [products, categories, pushActivity],
   );
 
   const deleteProduct = useCallback(
@@ -303,6 +331,62 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       await saveProduct({ ...target, featured: !target.featured });
     },
     [products, saveProduct],
+  );
+
+  const saveCategory = useCallback(
+    async (category: ProductCategory): Promise<{ syncedToCloud: boolean }> => {
+      const normalized: ProductCategory = {
+        ...category,
+        imageAlt: category.imageAlt.trim() || `${category.name} nutrition category`,
+      };
+      const isUpdate = categories.some((c) => c.id === normalized.id);
+      setCategories((prev) =>
+        isUpdate
+          ? prev.map((c) => (c.id === normalized.id ? normalized : c))
+          : [...prev, normalized],
+      );
+
+      // Keep product categoryName in sync if category name was edited
+      if (isUpdate) {
+        setProducts((prev) =>
+          prev.map((p) =>
+            p.categoryId === normalized.id ? { ...p, categoryName: normalized.name } : p,
+          ),
+        );
+      }
+
+      pushActivity(
+        isUpdate ? 'Category Updated' : 'Category Added',
+        `${normalized.name} (${normalized.needLabel})`,
+      );
+
+      try {
+        await setDoc(doc(db, 'categories', normalized.id), normalized, { merge: true });
+        setSyncState('connected');
+        setSyncError(null);
+        return { syncedToCloud: true };
+      } catch (err) {
+        setSyncState('local-fallback');
+        setSyncError(err instanceof Error ? err.message : 'Saved locally (Firestore write blocked).');
+        return { syncedToCloud: false };
+      }
+    },
+    [categories, pushActivity],
+  );
+
+  const deleteCategory = useCallback(
+    async (categoryId: string): Promise<{ syncedToCloud: boolean }> => {
+      const target = categories.find((c) => c.id === categoryId);
+      setCategories((prev) => prev.filter((c) => c.id !== categoryId));
+      pushActivity('Category Deleted', target ? `${target.name} removed.` : categoryId);
+      try {
+        await deleteDoc(doc(db, 'categories', categoryId));
+        return { syncedToCloud: true };
+      } catch {
+        return { syncedToCloud: false };
+      }
+    },
+    [categories, pushActivity],
   );
 
   const submitEnquiry = useCallback(
@@ -374,13 +458,19 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       products.forEach((p) => {
         batch.set(doc(db, 'products', p.id), p, { merge: true });
       });
+      categories.forEach((c) => {
+        batch.set(doc(db, 'categories', c.id), c, { merge: true });
+      });
       await batch.commit();
       setSyncState('connected');
       setSyncError(null);
-      pushActivity('Firestore Sync', `Pushed ${products.length} products to Cloud Firestore.`);
+      pushActivity(
+        'Firestore Sync',
+        `Pushed ${products.length} products & ${categories.length} categories to Cloud Firestore.`,
+      );
       return {
         ok: true,
-        message: `Successfully synced ${products.length} products to Firestore (mits-website-11334).`,
+        message: `Successfully synced ${products.length} products & ${categories.length} categories to Firestore (mits-website-11334).`,
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Firestore write failed.';
@@ -388,19 +478,24 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setSyncError(msg);
       return {
         ok: false,
-        message: `Could not write to Firestore (${msg}). Your products remain saved locally in this browser.`,
+        message: `Could not write to Firestore (${msg}). Your catalog remains saved locally in this browser.`,
       };
     }
-  }, [products, pushActivity]);
+  }, [products, categories, pushActivity]);
 
   const resetToDefaults = useCallback(async (): Promise<void> => {
     setProducts(PRODUCTS);
+    setCategories(PRODUCT_CATEGORIES);
     saveToStorage(STORAGE_KEYS.products, PRODUCTS);
-    pushActivity('Catalog Reset', 'Restored original 15 MITSPro formulations.');
+    saveToStorage(STORAGE_KEYS.categories, PRODUCT_CATEGORIES);
+    pushActivity('Catalog Reset', 'Restored original 15 formulations & 7 categories.');
     try {
       const batch = writeBatch(db);
       PRODUCTS.forEach((p) => {
         batch.set(doc(db, 'products', p.id), p);
+      });
+      PRODUCT_CATEGORIES.forEach((c) => {
+        batch.set(doc(db, 'categories', c.id), c);
       });
       await batch.commit();
     } catch {
@@ -428,7 +523,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
     <CatalogContext.Provider
       value={{
         products,
-        categories: PRODUCT_CATEGORIES,
+        categories,
         enquiries,
         activities,
         syncState,
@@ -437,6 +532,8 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
         saveProduct,
         deleteProduct,
         toggleFeatured,
+        saveCategory,
+        deleteCategory,
         submitEnquiry,
         updateEnquiryStatus,
         deleteEnquiry,
