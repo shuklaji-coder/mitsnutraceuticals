@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, useScroll, useSpring, useMotionValueEvent, AnimatePresence } from 'framer-motion';
-import { Menu, X, ShoppingCart, LogIn, LogOut, User as UserIcon, Search, PackageCheck } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogIn, LogOut, User as UserIcon, Search, PackageCheck, Heart } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { SearchModal } from './SearchModal';
 import { useAuth } from '../context/AuthContext';
 import { useEnquiry } from '../context/EnquiryContext';
+import { useWishlist } from '../context/WishlistContext';
 import { EDITORIAL_EASE } from './MotionPrimitives';
 
 const NAV_LINKS = [
@@ -29,6 +30,7 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const { user, signOut } = useAuth();
   const { totalCount, lastAddedName } = useEnquiry();
+  const { wishlistCount } = useWishlist();
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -175,6 +177,24 @@ export const Navbar: React.FC = () => {
                 <span>Sign in</span>
               </Link>
             )}
+
+            <Link
+              to="/wishlist"
+              aria-label={`Wishlist (${wishlistCount} saved)`}
+              className="relative inline-flex h-9 items-center gap-1.5 rounded-full border border-[#14201B]/15 bg-white/85 px-2.5 text-xs font-medium text-[#14201B] transition-colors hover:border-[#0F3D2E] sm:px-3"
+            >
+              <Heart
+                className={`h-3.5 w-3.5 ${
+                  wishlistCount > 0 ? 'fill-red-500 text-red-500' : 'text-[#0F3D2E]'
+                }`}
+                aria-hidden="true"
+              />
+              {wishlistCount > 0 && (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0F3D2E] px-1 text-[10px] font-semibold text-[#F7F4ED]">
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
 
             <Link
               to="/enquiry"

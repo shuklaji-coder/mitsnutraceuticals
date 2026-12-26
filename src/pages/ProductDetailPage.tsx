@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ExternalLink,
   FlaskConical,
+  Heart,
   Maximize2,
   Minus,
   Package,
@@ -21,6 +22,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import { useEnquiry } from '../context/EnquiryContext';
+import { useWishlist } from '../context/WishlistContext';
 import { CERTIFICATIONS, COMPANY_INFO } from '../data/mitsData';
 import { EDITORIAL_EASE } from '../components/MotionPrimitives';
 import { SmartImage } from '../components/SmartImage';
@@ -35,6 +37,7 @@ export const ProductDetailPage: React.FC = () => {
   const { user } = useAuth();
   const { products, categories } = useCatalog();
   const { addItem, getQuantity, updateQuantity } = useEnquiry();
+  const { isWishlisted, toggleWishlist } = useWishlist();
 
   const product = products.find((p) => p.slug === slug);
 
@@ -94,6 +97,7 @@ export const ProductDetailPage: React.FC = () => {
   }
 
   const inCartQty = getQuantity(product.id);
+  const wishlisted = isWishlisted(product.id);
   const hasDiscount = Boolean(product.mrp && product.mrp > product.price);
   const discountPct =
     hasDiscount && product.mrp
@@ -337,6 +341,19 @@ export const ProductDetailPage: React.FC = () => {
               </div>
 
               <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[#14201B]/8 pt-4">
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist(product)}
+                  aria-pressed={wishlisted}
+                  className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors ${
+                    wishlisted
+                      ? 'border-red-200 bg-red-50 text-red-600'
+                      : 'border-[#14201B]/15 bg-[#F7F4ED] text-[#14201B] hover:border-red-300 hover:text-red-600'
+                  }`}
+                >
+                  <Heart className={`h-3.5 w-3.5 ${wishlisted ? 'fill-current' : ''}`} />
+                  <span>{wishlisted ? 'Saved in Wishlist' : 'Add to Wishlist'}</span>
+                </button>
                 <a
                   href={waHref}
                   target="_blank"

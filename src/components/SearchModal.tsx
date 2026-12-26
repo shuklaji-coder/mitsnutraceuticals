@@ -10,10 +10,12 @@ import {
   Plus,
   Sparkles,
   Zap,
+  Heart,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import { useEnquiry } from '../context/EnquiryContext';
+import { useWishlist } from '../context/WishlistContext';
 import { Product } from '../data/mitsData';
 import { EDITORIAL_EASE } from './MotionPrimitives';
 
@@ -25,6 +27,7 @@ interface SearchModalProps {
 export const SearchModal: React.FC<SearchModalProps> = ({ open, onClose }) => {
   const { products, categories } = useCatalog();
   const { addItem, getQuantity, updateQuantity } = useEnquiry();
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -179,12 +182,26 @@ export const SearchModal: React.FC<SearchModalProps> = ({ open, onClose }) => {
                 <div className="space-y-3">
                   {results.map((prod) => {
                     const qty = getQuantity(prod.id);
+                    const wishlisted = isWishlisted(prod.id);
                     return (
                       <div
                         key={prod.id}
                         className="flex flex-col gap-3 rounded-[18px] border border-[#14201B]/10 bg-white p-3.5 shadow-xs transition-colors hover:border-[#0F3D2E]/30 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="flex min-w-0 items-center gap-3.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleWishlist(prod)}
+                            aria-label={wishlisted ? `Remove ${prod.name} from wishlist` : `Save ${prod.name} to wishlist`}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
+                              wishlisted
+                                ? 'border-red-200 bg-red-50 text-red-500'
+                                : 'border-[#14201B]/12 text-[#46544E] hover:border-red-300 hover:text-red-500'
+                            }`}
+                          >
+                            <Heart className={`h-3.5 w-3.5 ${wishlisted ? 'fill-current' : ''}`} />
+                          </button>
+
                           <Link
                             to={`/products/${prod.slug}`}
                             onClick={onClose}
@@ -269,6 +286,19 @@ export const SearchModal: React.FC<SearchModalProps> = ({ open, onClose }) => {
                           >
                             <Zap className="h-3 w-3 text-[#B8934A]" />
                             <span>Buy Now</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleWishlist(prod)}
+                            aria-label={wishlisted ? `Remove ${prod.name} from wishlist` : `Save ${prod.name} to wishlist`}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
+                              wishlisted
+                                ? 'border-red-200 bg-red-50 text-red-500'
+                                : 'border-[#14201B]/12 text-[#46544E] hover:border-red-300 hover:text-red-500'
+                            }`}
+                          >
+                            <Heart className={`h-3.5 w-3.5 ${wishlisted ? 'fill-current' : ''}`} />
                           </button>
 
                           <Link

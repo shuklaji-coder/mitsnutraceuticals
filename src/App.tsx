@@ -4,6 +4,7 @@ import { AnimatePresence, MotionConfig } from 'framer-motion';
 import Lenis from 'lenis';
 import { CatalogProvider } from './context/CatalogContext';
 import { AuthProvider } from './context/AuthContext';
+import { WishlistProvider } from './context/WishlistContext';
 import { EnquiryProvider } from './context/EnquiryContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -15,6 +16,7 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { EnquiryPage } from './pages/EnquiryPage';
+import { WishlistPage } from './pages/WishlistPage';
 import { OrdersPage } from './pages/OrdersPage';
 import { LoginPage } from './pages/LoginPage';
 import { AdminPage } from './pages/AdminPage';
@@ -40,6 +42,7 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/enquiry" element={<EnquiryPage />} />
+        <Route path="/wishlist" element={<WishlistPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin" element={<AdminPage />} />
@@ -101,9 +104,11 @@ export function App() {
       <BrowserRouter>
         <CatalogProvider>
           <AuthProvider>
-            <EnquiryProvider>
-              <AppShell />
-            </EnquiryProvider>
+            <WishlistProvider>
+              <EnquiryProvider>
+                <AppShell />
+              </EnquiryProvider>
+            </WishlistProvider>
           </AuthProvider>
         </CatalogProvider>
       </BrowserRouter>

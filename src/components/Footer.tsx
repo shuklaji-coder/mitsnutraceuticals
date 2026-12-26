@@ -248,6 +248,11 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/wishlist" className="hover:text-[#F7F4ED]">
+                  Wishlist
+                </Link>
+              </li>
+              <li>
                 <Link to="/orders" className="hover:text-[#F7F4ED]">
                   My Orders
                 </Link>

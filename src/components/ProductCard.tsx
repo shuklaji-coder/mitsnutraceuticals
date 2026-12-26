@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Minus, Plus, ShieldCheck, ShoppingCart } from 'lucide-react';
+import { ArrowUpRight, Heart, Minus, Plus, ShieldCheck, ShoppingCart } from 'lucide-react';
 import { Product } from '../data/mitsData';
 import { useEnquiry } from '../context/EnquiryContext';
+import { useWishlist } from '../context/WishlistContext';
 import { SmartImage } from './SmartImage';
 
 interface ProductCardProps {
@@ -17,7 +18,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   compact = false,
 }) => {
   const { addItem, getQuantity, updateQuantity } = useEnquiry();
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const qty = getQuantity(product.id);
+  const wishlisted = isWishlisted(product.id);
 
   const hasDiscount = Boolean(product.mrp && product.mrp > product.price);
   const discountPct =
@@ -29,20 +32,36 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     <article
       className={`group flex flex-col overflow-hidden rounded-[16px] border border-[#14201B]/10 bg-[#F7F4ED] shadow-[0_6px_20px_-10px_rgba(15,61,46,0.1)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-12px_rgba(15,61,46,0.18)] ${className}`}
     >
-      <Link to={`/products/${product.slug}`} className="relative block overflow-hidden">
-        <SmartImage
-          src={product.image}
-          alt={product.imageAlt}
-          aspectClass={compact ? 'h-28 w-full sm:h-36' : 'h-40 w-full sm:h-44'}
-          imgClassName="group-hover:scale-[1.04]"
-          badgeText={product.categoryName}
-        />
-        {hasDiscount && discountPct > 0 && (
-          <span className="absolute top-2 right-2 z-10 rounded-full bg-[#B8934A] px-2 py-0.5 text-[9px] font-bold tracking-wide text-[#14201B] shadow-xs">
-            {discountPct}% OFF
-          </span>
-        )}
-      </Link>
+      <div className="relative">
+        <Link to={`/products/${product.slug}`} className="relative block overflow-hidden">
+          <SmartImage
+            src={product.image}
+            alt={product.imageAlt}
+            aspectClass={compact ? 'h-28 w-full sm:h-36' : 'h-40 w-full sm:h-44'}
+            imgClassName="group-hover:scale-[1.04]"
+            badgeText={product.categoryName}
+          />
+          {hasDiscount && discountPct > 0 && (
+            <span className="absolute top-2 right-2 z-10 rounded-full bg-[#B8934A] px-2 py-0.5 text-[9px] font-bold tracking-wide text-[#14201B] shadow-xs">
+              {discountPct}% OFF
+            </span>
+          )}
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => toggleWishlist(product)}
+          aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+          aria-pressed={wishlisted}
+          className={`absolute right-2.5 bottom-2.5 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition-transform duration-200 hover:scale-110 ${
+            wishlisted
+              ? 'border-red-200 bg-white text-red-500'
+              : 'border-[#14201B]/12 bg-[#F7F4ED]/92 text-[#46544E] hover:text-red-500'
+          }`}
+        >
+          <Heart className={`h-4 w-4 ${wishlisted ? 'fill-current' : ''}`} aria-hidden="true" />
+        </button>
+      </div>
 
       <div className={`flex flex-1 flex-col justify-between bg-white ${compact ? 'p-3' : 'p-3.5 sm:p-4'}`}>
         <div>

@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   motion,
   AnimatePresence,
@@ -8,14 +7,12 @@ import {
   useReducedMotion,
 } from 'framer-motion';
 import {
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Pause,
   Play,
-  ShieldCheck,
 } from 'lucide-react';
-import { EDITORIAL_EASE, HeadlineLineReveal } from '../MotionPrimitives';
+import { EDITORIAL_EASE } from '../MotionPrimitives';
 
 interface HeroSlide {
   id: string;
@@ -96,17 +93,9 @@ export const HeroSection: React.FC = () => {
     setActiveIndex((prev) => (prev + 1) % HERO_SLIDES.length);
   };
 
-  const scrollToForm = () => {
-    const el = document.getElementById('healthcare-enquiry');
-    if (el) {
-      el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
-    }
-  };
-
   return (
     <section
       ref={heroRef}
-      aria-labelledby="hero-heading"
       aria-roledescription="carousel"
       aria-label="Featured MITSPro formulations slideshow"
       className="relative w-full overflow-hidden bg-[#F7F4ED] pt-[74px] pb-8 sm:pt-[84px] lg:h-[100svh] lg:min-h-[680px] lg:max-h-[1040px] lg:pt-0 lg:pb-0"
@@ -160,11 +149,11 @@ export const HeroSection: React.FC = () => {
 
         {/* Desktop Floating Bottom Glass Bar */}
         <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 px-6">
-          <div className="pointer-events-auto mx-auto max-w-[1280px] rounded-[18px] border border-[#F7F4ED]/35 bg-[#F7F4ED]/92 px-5 py-3 shadow-[0_20px_50px_-15px_rgba(20,32,27,0.35)] backdrop-blur-md">
+          <div className="pointer-events-auto mx-auto flex max-w-[1280px] items-center gap-3 rounded-[18px] border border-[#F7F4ED]/35 bg-[#F7F4ED]/92 px-4 py-2.5 shadow-[0_20px_50px_-15px_rgba(20,32,27,0.35)] backdrop-blur-md">
             <div
               role="tablist"
               aria-label="Select slideshow banner"
-              className="mb-2 grid grid-cols-4 gap-2"
+              className="grid flex-1 grid-cols-4 gap-2"
             >
               {HERO_SLIDES.map((slide, idx) => {
                 const active = idx === activeIndex;
@@ -211,65 +200,35 @@ export const HeroSection: React.FC = () => {
               })}
             </div>
 
-            <div className="flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <h1
-                  id="hero-heading"
-                  className="font-serif text-[34px] font-normal leading-[1.06] tracking-[-0.02em] text-[#14201B]"
-                >
-                  Nutrition, guided by science.
-                </h1>
-                <p className="mt-0.5 text-xs text-[#46544E]">
-                  Mits Nutraceuticals Pvt. Ltd. · Vasai (W) · Use under medical supervision
-                </p>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <div className="flex items-center gap-0.5 rounded-full border border-[#14201B]/15 bg-[#EFEAE0]/80 p-1">
-                  <button
-                    type="button"
-                    onClick={goPrev}
-                    aria-label="Previous slide"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#14201B] transition-colors hover:bg-[#DCE5DC] focus-visible:outline-offset-0"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsPaused((p) => !p)}
-                    aria-label={isPaused ? 'Resume 2-second slideshow' : 'Pause slideshow'}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#0F3D2E] transition-colors hover:bg-[#DCE5DC] focus-visible:outline-offset-0"
-                  >
-                    {isPaused ? (
-                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={goNext}
-                    aria-label="Next slide"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#14201B] transition-colors hover:bg-[#DCE5DC] focus-visible:outline-offset-0"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-                <Link
-                  to="/products"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#0F3D2E] px-5 py-2.5 text-sm font-medium text-[#F7F4ED] shadow-sm transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#0A2A20]"
-                >
-                  <span>Explore products</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={scrollToForm}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#14201B]/20 bg-[#F7F4ED] px-5 py-2.5 text-sm font-medium text-[#14201B] transition-transform duration-200 hover:-translate-y-0.5 hover:border-[#0F3D2E]/40"
-                >
-                  Enquire now
-                </button>
-              </div>
+            <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-[#14201B]/15 bg-[#EFEAE0]/80 p-1">
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label="Previous slide"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#14201B] transition-colors hover:bg-[#DCE5DC] focus-visible:outline-offset-0"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPaused((p) => !p)}
+                aria-label={isPaused ? 'Resume 2-second slideshow' : 'Pause slideshow'}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#0F3D2E] transition-colors hover:bg-[#DCE5DC] focus-visible:outline-offset-0"
+              >
+                {isPaused ? (
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label="Next slide"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#14201B] transition-colors hover:bg-[#DCE5DC] focus-visible:outline-offset-0"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
           </div>
         </div>
@@ -409,39 +368,6 @@ export const HeroSection: React.FC = () => {
                 </button>
               );
             })}
-          </div>
-
-          {/* Mobile Editorial Headline & Actions */}
-          <div className="mt-5">
-            <HeadlineLineReveal
-              as="h1"
-              lines={['Nutrition,', 'guided by science.']}
-              className="font-serif text-[40px] font-normal leading-[1.04] tracking-[-0.025em] text-[#14201B] sm:text-[50px]"
-            />
-            <p className="mt-2.5 text-sm leading-relaxed text-[#46544E]">
-              Research-oriented clinical nutrition from Vasai (W) since 2013.
-            </p>
-            <div className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-[#0F3D2E]">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Use under medical supervision</span>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              <Link
-                to="/products"
-                className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#0F3D2E] px-4 py-3 text-xs font-medium text-[#F7F4ED] shadow-sm sm:flex-none sm:px-5 sm:text-sm"
-              >
-                <span>Explore products</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              </Link>
-              <button
-                type="button"
-                onClick={scrollToForm}
-                className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#14201B]/20 bg-[#F7F4ED] px-4 py-3 text-xs font-medium text-[#14201B] sm:flex-none sm:px-5 sm:text-sm"
-              >
-                Enquire now
-              </button>
-            </div>
           </div>
         </div>
       </div>
