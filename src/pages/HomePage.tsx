@@ -8,6 +8,7 @@ import { CategoriesStripSection } from '../components/home/CategoriesStripSectio
 import { FeaturedProductsCarousel } from '../components/home/FeaturedProductsCarousel';
 import { StorySection } from '../components/home/StorySection';
 import { QualityStickySection } from '../components/home/QualityStickySection';
+import { FaqSection } from '../components/home/FaqSection';
 import { HealthcareEnquiryBand } from '../components/home/HealthcareEnquiryBand';
 
 export const HomePage: React.FC = () => {
@@ -27,6 +28,7 @@ export const HomePage: React.FC = () => {
       <FeaturedProductsCarousel />
       <StorySection />
       <QualityStickySection />
+      <FaqSection />
       <HealthcareEnquiryBand />
     </motion.main>
   );

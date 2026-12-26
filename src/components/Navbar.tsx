@@ -38,7 +38,7 @@ export const Navbar: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const location = useLocation();
   const { user, signOut } = useAuth();
-  const { totalCount, lastAddedName } = useEnquiry();
+  const { totalCount, lastAddedName, openCartDrawer } = useEnquiry();
   const { wishlistCount } = useWishlist();
 
   useEffect(() => {
@@ -227,8 +227,10 @@ export const Navbar: React.FC = () => {
               )}
             </Link>
 
-            <Link
-              to="/enquiry"
+            <button
+              type="button"
+              onClick={openCartDrawer}
+              aria-label={`Open cart drawer (${totalCount} items)`}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#0F3D2E]/15 bg-[#0F3D2E] px-3 py-1.5 text-xs font-medium text-[#F7F4ED] transition-transform duration-200 hover:-translate-y-0.5 active:scale-95 sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
             >
               <ShoppingCart className="h-3.5 w-3.5 text-[#DCE5DC] sm:h-4 sm:w-4" aria-hidden="true" />
@@ -242,7 +244,7 @@ export const Navbar: React.FC = () => {
               >
                 {totalCount}
               </motion.span>
-            </Link>
+            </button>
 
             <button
               type="button"
@@ -302,6 +304,17 @@ export const Navbar: React.FC = () => {
                   </Link>
                 );
               })}
+              <Link
+                to="/track-order"
+                onClick={() => setMobileOpen(false)}
+                className={`rounded-full px-4 py-3 text-base font-medium ${
+                  location.pathname === '/track-order'
+                    ? 'bg-[#DCE5DC]/75 text-[#0F3D2E]'
+                    : 'text-[#0F3D2E] hover:bg-[#EFEAE0]'
+                }`}
+              >
+                Track Order
+              </Link>
               {user ? (
                 <>
                   <Link

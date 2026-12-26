@@ -20,6 +20,9 @@ export interface InvoiceData {
   notes?: string;
   items: InvoiceLineItem[];
   subtotal: number;
+  couponCode?: string;
+  couponDiscount?: number;
+  finalTotal?: number;
 }
 
 function formatRs(amount: number): string {
@@ -261,6 +264,14 @@ export async function downloadInvoicePdf(invoice: InvoiceData): Promise<void> {
     y += 5.5;
   }
 
+  if (invoice.couponCode && invoice.couponDiscount && invoice.couponDiscount > 0) {
+    doc.setTextColor(...MUTED);
+    doc.text(`Coupon (${invoice.couponCode})`, sumX, y);
+    doc.setTextColor(...FOREST);
+    doc.text(`- ${formatRs(invoice.couponDiscount)}`, pageWidth - margin, y, { align: 'right' });
+    y += 5.5;
+  }
+
   doc.setTextColor(...MUTED);
   doc.text('Pan-India Shipping', sumX, y);
   doc.setFont('helvetica', 'bold');
@@ -269,6 +280,8 @@ export async function downloadInvoicePdf(invoice: InvoiceData): Promise<void> {
   y += 6;
 
   // Grand Total Pill
+  const payableAmount =
+    typeof invoice.finalTotal === 'number' ? invoice.finalTotal : invoice.subtotal;
   doc.setFillColor(...FOREST);
   doc.roundedRect(sumX - 4, y - 2, sumW + 4, 11, 2, 2, 'F');
   doc.setFont('helvetica', 'bold');
@@ -276,7 +289,7 @@ export async function downloadInvoicePdf(invoice: InvoiceData): Promise<void> {
   doc.setTextColor(255, 255, 255);
   doc.text('TOTAL PAYABLE', sumX, y + 5.2);
   doc.setTextColor(247, 244, 237);
-  doc.text(formatRs(invoice.subtotal), pageWidth - margin - 2, y + 5.2, { align: 'right' });
+  doc.text(formatRs(payableAmount), pageWidth - margin - 2, y + 5.2, { align: 'right' });
 
   // Footer
   const footerY = pageHeight - 24;

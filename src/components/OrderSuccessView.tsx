@@ -144,7 +144,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ invoice }) =
           <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-[#DCE5DC]/90">
             Your order of{' '}
             <strong className="text-[#F7F4ED]">
-              ₹{invoice.subtotal.toLocaleString('en-IN')}
+              ₹{(invoice.finalTotal ?? invoice.subtotal).toLocaleString('en-IN')}
             </strong>{' '}
             ({totalUnits} {totalUnits === 1 ? 'unit' : 'units'} · {invoice.paymentMethod}) has been
             placed. Download your official invoice bill below.
@@ -170,6 +170,14 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ invoice }) =
                 </>
               )}
             </button>
+
+            <Link
+              to={`/track-order?invoice=${encodeURIComponent(invoice.invoiceNo)}`}
+              className="inline-flex items-center gap-2 rounded-full border border-[#F7F4ED]/30 bg-[#F7F4ED]/10 px-5 py-3 text-sm font-medium text-[#F7F4ED] transition-colors hover:bg-[#F7F4ED]/20"
+            >
+              <Truck className="h-4 w-4 text-[#B8934A]" />
+              <span>Track Order</span>
+            </Link>
 
             <Link
               to="/orders"
@@ -252,6 +260,18 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ invoice }) =
 
           {/* Totals */}
           <div className="mt-4 space-y-2 border-t border-[#14201B]/10 pt-4 text-sm">
+            {invoice.couponCode && invoice.couponDiscount && invoice.couponDiscount > 0 && (
+              <>
+                <div className="flex justify-between text-[#46544E]">
+                  <span>Items Subtotal</span>
+                  <span>₹{invoice.subtotal.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="flex justify-between font-medium text-[#0F3D2E]">
+                  <span>Coupon ({invoice.couponCode})</span>
+                  <span>- ₹{invoice.couponDiscount.toLocaleString('en-IN')}</span>
+                </div>
+              </>
+            )}
             <div className="flex justify-between text-[#46544E]">
               <span>Shipping</span>
               <span className="font-semibold text-[#0F3D2E]">FREE</span>
@@ -259,7 +279,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ invoice }) =
             <div className="flex items-center justify-between">
               <span className="font-serif text-lg font-medium text-[#14201B]">Total Payable</span>
               <span className="font-serif text-2xl font-semibold tabular-nums text-[#0F3D2E]">
-                ₹{invoice.subtotal.toLocaleString('en-IN')}
+                ₹{(invoice.finalTotal ?? invoice.subtotal).toLocaleString('en-IN')}
               </span>
             </div>
           </div>

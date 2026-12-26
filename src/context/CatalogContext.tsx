@@ -45,6 +45,32 @@ export interface ActivityLog {
   timestamp: string;
 }
 
+export interface CouponConfig {
+  id: string;
+  code: string;
+  description: string;
+  discountPercent: number;
+  minOrderAmount: number;
+  maxDiscountAmount?: number;
+  active: boolean;
+}
+
+export interface OrderTrackingRecord {
+  invoiceNo: string;
+  phoneDigits: string;
+  phoneLast4: string;
+  customerName: string;
+  citySummary: string;
+  paymentMethod: string;
+  subtotal: number;
+  couponCode?: string;
+  couponDiscount?: number;
+  finalTotal: number;
+  status: EnquiryStatus;
+  createdAt: string;
+  items: { name: string; packSize: string; quantity: number; price: number }[];
+}
+
 export type FirestoreSyncState = 'connecting' | 'connected' | 'local-fallback';
 
 interface CatalogContextValue {
@@ -52,6 +78,7 @@ interface CatalogContextValue {
   categories: ProductCategory[];
   enquiries: EnquirySubmission[];
   activities: ActivityLog[];
+  coupons: CouponConfig[];
   syncState: FirestoreSyncState;
   syncError: string | null;
   analyticsSupported: boolean | null;
@@ -60,6 +87,9 @@ interface CatalogContextValue {
   toggleFeatured: (productId: string) => Promise<void>;
   saveCategory: (category: ProductCategory) => Promise<{ syncedToCloud: boolean }>;
   deleteCategory: (categoryId: string) => Promise<{ syncedToCloud: boolean }>;
+  saveCoupon: (coupon: CouponConfig) => Promise<{ syncedToCloud: boolean }>;
+  toggleCouponActive: (couponId: string) => Promise<void>;
+  deleteCoupon: (couponId: string) => Promise<void>;
   submitEnquiry: (
     payload: Omit<EnquirySubmission, 'id' | 'status' | 'createdAt'>,
   ) => Promise<EnquirySubmission>;
@@ -70,11 +100,42 @@ interface CatalogContextValue {
   uploadProductImage: (file: File) => Promise<{ url: string; storedInFirebase: boolean }>;
 }
 
+const DEFAULT_COUPONS: CouponConfig[] = [
+  {
+    id: 'coupon-mits10',
+    code: 'MITS10',
+    description: '10% off on clinical & wellness orders above ₹500',
+    discountPercent: 10,
+    minOrderAmount: 500,
+    maxDiscountAmount: 300,
+    active: true,
+  },
+  {
+    id: 'coupon-care15',
+    code: 'CARE15',
+    description: '15% off on nutrition orders above ₹1,200',
+    discountPercent: 15,
+    minOrderAmount: 1200,
+    maxDiscountAmount: 500,
+    active: true,
+  },
+  {
+    id: 'coupon-clinic20',
+    code: 'CLINIC20',
+    description: '20% institutional & recovery bundle savings above ₹2,500',
+    discountPercent: 20,
+    minOrderAmount: 2500,
+    maxDiscountAmount: 900,
+    active: false,
+  },
+];
+
 const STORAGE_KEYS = {
   products: 'mits_catalog_products_v1',
   categories: 'mits_catalog_categories_v1',
   enquiries: 'mits_admin_enquiries_v1',
   activities: 'mits_admin_activities_v1',
+  coupons: 'mits_catalog_coupons_v1',
 };
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
@@ -170,6 +231,9 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       },
     ]),
   );
+  const [coupons, setCoupons] = useState<CouponConfig[]>(() =>
+    loadFromStorage<CouponConfig[]>(STORAGE_KEYS.coupons, DEFAULT_COUPONS),
+  );
   const [syncState, setSyncState] = useState<FirestoreSyncState>('connecting');
   const [syncError, setSyncError] = useState<string | null>(null);
   const [analyticsSupported, setAnalyticsSupported] = useState<boolean | null>(null);
@@ -201,6 +265,10 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.enquiries, enquiries);
   }, [enquiries]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.coupons, coupons);
+  }, [coupons]);
 
   // Check Firebase Analytics browser support
   useEffect(() => {
@@ -258,10 +326,25 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       },
     );
 
+    const couponsQuery = query(collection(db, 'coupons'));
+    const unsubCoupons = onSnapshot(
+      couponsQuery,
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const remote = snapshot.docs.map((d) => d.data() as CouponConfig);
+          setCoupons(remote);
+        }
+      },
+      () => {
+        // Keep local coupons when Firestore rules restrict read
+      },
+    );
+
     return () => {
       unsubProducts();
       unsubCategories();
       unsubEnquiries();
+      unsubCoupons();
     };
   }, []);
 
@@ -389,6 +472,53 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [categories, pushActivity],
   );
 
+  const saveCoupon = useCallback(
+    async (coupon: CouponConfig): Promise<{ syncedToCloud: boolean }> => {
+      const normalized: CouponConfig = {
+        ...coupon,
+        code: coupon.code.trim().toUpperCase().replace(/\s+/g, ''),
+      };
+      const exists = coupons.some((c) => c.id === normalized.id);
+      setCoupons((prev) =>
+        exists ? prev.map((c) => (c.id === normalized.id ? normalized : c)) : [normalized, ...prev],
+      );
+      pushActivity(
+        exists ? 'Coupon Updated' : 'Coupon Added',
+        `${normalized.code} (${normalized.discountPercent}% OFF · ${normalized.active ? 'Active' : 'Paused'})`,
+      );
+      try {
+        await setDoc(doc(db, 'coupons', normalized.id), normalized, { merge: true });
+        return { syncedToCloud: true };
+      } catch {
+        return { syncedToCloud: false };
+      }
+    },
+    [coupons, pushActivity],
+  );
+
+  const toggleCouponActive = useCallback(
+    async (couponId: string): Promise<void> => {
+      const target = coupons.find((c) => c.id === couponId);
+      if (!target) return;
+      await saveCoupon({ ...target, active: !target.active });
+    },
+    [coupons, saveCoupon],
+  );
+
+  const deleteCoupon = useCallback(
+    async (couponId: string): Promise<void> => {
+      const target = coupons.find((c) => c.id === couponId);
+      setCoupons((prev) => prev.filter((c) => c.id !== couponId));
+      pushActivity('Coupon Deleted', target ? `Removed coupon ${target.code}` : couponId);
+      try {
+        await deleteDoc(doc(db, 'coupons', couponId));
+      } catch {
+        // Local state updated
+      }
+    },
+    [coupons, pushActivity],
+  );
+
   const submitEnquiry = useCallback(
     async (
       payload: Omit<EnquirySubmission, 'id' | 'status' | 'createdAt'>,
@@ -410,6 +540,33 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       try {
         await setDoc(doc(db, 'enquiries', entry.id), entry);
+        if (entry.invoiceData?.invoiceNo) {
+          const digits = entry.invoiceData.phone.replace(/\D/g, '');
+          const trackingDoc: OrderTrackingRecord = {
+            invoiceNo: entry.invoiceData.invoiceNo.toUpperCase(),
+            phoneDigits: digits,
+            phoneLast4: digits.slice(-4),
+            customerName: entry.invoiceData.customerName,
+            citySummary: entry.invoiceData.address.split(',').slice(-2).join(',').trim(),
+            paymentMethod: entry.invoiceData.paymentMethod,
+            subtotal: entry.invoiceData.subtotal,
+            couponCode: entry.invoiceData.couponCode,
+            couponDiscount: entry.invoiceData.couponDiscount,
+            finalTotal: entry.invoiceData.finalTotal ?? entry.invoiceData.subtotal,
+            status: 'new',
+            createdAt: entry.createdAt,
+            items: entry.invoiceData.items.map((item) => ({
+              name: item.name,
+              packSize: item.packSize,
+              quantity: item.quantity,
+              price: item.price,
+            })),
+          };
+          await setDoc(
+            doc(db, 'order_tracking', trackingDoc.invoiceNo),
+            trackingDoc,
+          );
+        }
       } catch {
         // Saved locally in browser storage if Firestore rules are locked
       }
@@ -421,6 +578,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const updateEnquiryStatus = useCallback(
     async (enquiryId: string, status: EnquiryStatus): Promise<void> => {
+      const target = enquiries.find((e) => e.id === enquiryId);
       setEnquiries((prev) =>
         prev.map((item) => (item.id === enquiryId ? { ...item, status } : item)),
       );
@@ -428,11 +586,18 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       try {
         await setDoc(doc(db, 'enquiries', enquiryId), { status }, { merge: true });
+        if (target?.invoiceData?.invoiceNo) {
+          await setDoc(
+            doc(db, 'order_tracking', target.invoiceData.invoiceNo.toUpperCase()),
+            { status },
+            { merge: true },
+          );
+        }
       } catch {
         // Local state updated
       }
     },
-    [pushActivity],
+    [enquiries, pushActivity],
   );
 
   const deleteEnquiry = useCallback(
@@ -460,6 +625,9 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
       categories.forEach((c) => {
         batch.set(doc(db, 'categories', c.id), c, { merge: true });
+      });
+      coupons.forEach((cp) => {
+        batch.set(doc(db, 'coupons', cp.id), cp, { merge: true });
       });
       await batch.commit();
       setSyncState('connected');
@@ -497,6 +665,9 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
       PRODUCT_CATEGORIES.forEach((c) => {
         batch.set(doc(db, 'categories', c.id), c);
       });
+      coupons.forEach((cp) => {
+        batch.set(doc(db, 'coupons', cp.id), cp, { merge: true });
+      });
       await batch.commit();
     } catch {
       // Local reset completed
@@ -526,6 +697,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
         categories,
         enquiries,
         activities,
+        coupons,
         syncState,
         syncError,
         analyticsSupported,
@@ -534,6 +706,9 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({ child
         toggleFeatured,
         saveCategory,
         deleteCategory,
+        saveCoupon,
+        toggleCouponActive,
+        deleteCoupon,
         submitEnquiry,
         updateEnquiryStatus,
         deleteEnquiry,

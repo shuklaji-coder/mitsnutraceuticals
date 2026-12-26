@@ -264,6 +264,11 @@ export const Footer: React.FC = () => {
                   My Orders
                 </Link>
               </li>
+              <li>
+                <Link to="/track-order" className="hover:text-[#F7F4ED]">
+                  Track Order
+                </Link>
+              </li>
             </ul>
           </div>
 

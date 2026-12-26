@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { useNavigate } from 'react-router-dom';
 import { PRODUCTS, Product } from '../data/mitsData';
 import { useAuth } from './AuthContext';
+import { CouponConfig, useCatalog } from './CatalogContext';
 
 export interface EnquiryItem {
   product: Product;
@@ -20,7 +21,15 @@ interface EnquiryContextValue {
   getQuantity: (productId: string) => number;
   totalCount: number;
   subtotal: number;
+  appliedCoupon: CouponConfig | null;
+  couponDiscount: number;
+  finalTotal: number;
+  applyCoupon: (rawCode: string) => { ok: boolean; message: string };
+  removeCoupon: () => void;
   lastAddedName: string | null;
+  isCartDrawerOpen: boolean;
+  openCartDrawer: () => void;
+  closeCartDrawer: () => void;
 }
 
 const CART_STORAGE_KEY = 'mits_enquiry_cart_v1';
@@ -56,9 +65,12 @@ function loadCart(): EnquiryItem[] {
 
 export const EnquiryProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, pendingProduct, setPendingProduct } = useAuth();
+  const { coupons } = useCatalog();
   const navigate = useNavigate();
 
   const [items, setItems] = useState<EnquiryItem[]>(loadCart);
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(null);
+  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [lastAddedName, setLastAddedName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -129,6 +141,7 @@ export const EnquiryProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const clearItems = useCallback(() => {
     setItems([]);
+    setAppliedCouponCode(null);
   }, []);
 
   const hasItem = useCallback(
@@ -151,6 +164,58 @@ export const EnquiryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [items],
   );
 
+  const appliedCoupon = useMemo(() => {
+    if (!appliedCouponCode) return null;
+    const match = coupons.find(
+      (c) => c.active && c.code.toUpperCase() === appliedCouponCode.toUpperCase(),
+    );
+    if (!match || subtotal < match.minOrderAmount) return null;
+    return match;
+  }, [appliedCouponCode, coupons, subtotal]);
+
+  const couponDiscount = useMemo(() => {
+    if (!appliedCoupon || subtotal <= 0) return 0;
+    const raw = Math.round((subtotal * appliedCoupon.discountPercent) / 100);
+    return appliedCoupon.maxDiscountAmount ? Math.min(raw, appliedCoupon.maxDiscountAmount) : raw;
+  }, [appliedCoupon, subtotal]);
+
+  const finalTotal = Math.max(0, subtotal - couponDiscount);
+
+  const applyCoupon = useCallback(
+    (rawCode: string): { ok: boolean; message: string } => {
+      const normalized = rawCode.trim().toUpperCase().replace(/\s+/g, '');
+      if (!normalized) {
+        return { ok: false, message: 'Please enter a coupon code.' };
+      }
+      const found = coupons.find((c) => c.code.toUpperCase() === normalized);
+      if (!found) {
+        return { ok: false, message: `Coupon "${normalized}" not found.` };
+      }
+      if (!found.active) {
+        return { ok: false, message: `Coupon "${normalized}" is currently paused by admin.` };
+      }
+      if (subtotal < found.minOrderAmount) {
+        return {
+          ok: false,
+          message: `Minimum order ₹${found.minOrderAmount.toLocaleString('en-IN')} required for ${found.code}.`,
+        };
+      }
+      setAppliedCouponCode(found.code);
+      return {
+        ok: true,
+        message: `${found.code} applied (${found.discountPercent}% OFF)!`,
+      };
+    },
+    [coupons, subtotal],
+  );
+
+  const removeCoupon = useCallback(() => {
+    setAppliedCouponCode(null);
+  }, []);
+
+  const openCartDrawer = useCallback(() => setIsCartDrawerOpen(true), []);
+  const closeCartDrawer = useCallback(() => setIsCartDrawerOpen(false), []);
+
   return (
     <EnquiryContext.Provider
       value={{
@@ -164,7 +229,15 @@ export const EnquiryProvider: React.FC<{ children: React.ReactNode }> = ({ child
         getQuantity,
         totalCount,
         subtotal,
+        appliedCoupon,
+        couponDiscount,
+        finalTotal,
+        applyCoupon,
+        removeCoupon,
         lastAddedName,
+        isCartDrawerOpen,
+        openCartDrawer,
+        closeCartDrawer,
       }}
     >
       {children}

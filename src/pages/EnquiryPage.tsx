@@ -11,6 +11,8 @@ import {
   Truck,
   CreditCard,
   Banknote,
+  Tag,
+  Check,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useEnquiry } from '../context/EnquiryContext';
@@ -33,9 +35,26 @@ function createInvoiceNumber(): string {
 export const EnquiryPage: React.FC = () => {
   const prefersReduced = useReducedMotion();
   const { user, loading: authLoading } = useAuth();
-  const { items, removeItem, updateQuantity, updateQuantityNote, clearItems, subtotal, totalCount } =
-    useEnquiry();
-  const { submitEnquiry } = useCatalog();
+  const {
+    items,
+    removeItem,
+    updateQuantity,
+    updateQuantityNote,
+    clearItems,
+    subtotal,
+    totalCount,
+    appliedCoupon,
+    couponDiscount,
+    finalTotal,
+    applyCoupon,
+    removeCoupon,
+  } = useEnquiry();
+  const { coupons, submitEnquiry } = useCatalog();
+  const [couponInput, setCouponInput] = useState('');
+  const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; message: string } | null>(
+    null,
+  );
+  const activeCoupons = coupons.filter((c) => c.active);
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -78,6 +97,9 @@ export const EnquiryPage: React.FC = () => {
       paymentMethod,
       notes: notes.trim() || undefined,
       subtotal,
+      couponCode: appliedCoupon?.code,
+      couponDiscount: couponDiscount > 0 ? couponDiscount : undefined,
+      finalTotal,
       items: items.map((i) => ({
         name: i.product.name,
         categoryName: i.product.categoryName,
@@ -94,9 +116,13 @@ export const EnquiryPage: React.FC = () => {
       name: invoiceData.customerName,
       organisation: invoiceData.address,
       contact: `${invoiceData.phone}${invoiceData.email ? ` · ${invoiceData.email}` : ''}`,
-      notes: `Invoice: ${invoiceData.invoiceNo} | Payment: ${paymentMethod} | Order Total: ₹${subtotal.toLocaleString(
+      notes: `Invoice: ${invoiceData.invoiceNo} | Payment: ${paymentMethod} | Order Total: ₹${finalTotal.toLocaleString(
         'en-IN',
-      )} (${totalCount} items)${notes.trim() ? ` | Note: ${notes.trim()}` : ''}`,
+      )}${
+        appliedCoupon && couponDiscount > 0
+          ? ` (Coupon ${appliedCoupon.code}: -₹${couponDiscount.toLocaleString('en-IN')})`
+          : ''
+      } (${totalCount} items)${notes.trim() ? ` | Note: ${notes.trim()}` : ''}`,
       userId: user?.uid,
       userEmail: user?.email ?? undefined,
       invoiceData,
@@ -252,6 +278,85 @@ export const EnquiryPage: React.FC = () => {
                 </div>
               ))}
 
+              {/* Coupon Code Box */}
+              <div className="rounded-[20px] border border-[#14201B]/10 bg-white p-5 shadow-xs">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#7A5C22]">
+                  <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Promo / Coupon Code</span>
+                </div>
+
+                {appliedCoupon ? (
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-[#0F3D2E]/25 bg-[#DCE5DC]/55 px-4 py-2.5 text-xs">
+                    <span className="flex items-center gap-2 font-semibold text-[#0F3D2E]">
+                      <Check className="h-4 w-4" />
+                      <span>
+                        {appliedCoupon.code} applied · {appliedCoupon.discountPercent}% OFF (- ₹
+                        {couponDiscount.toLocaleString('en-IN')})
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        removeCoupon();
+                        setCouponFeedback(null);
+                      }}
+                      className="font-semibold text-red-600 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder="Enter coupon code (e.g. MITS10)"
+                      className="min-w-0 flex-1 rounded-full border border-[#14201B]/15 bg-[#F7F4ED]/70 px-4 py-2 text-xs font-medium uppercase focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = applyCoupon(couponInput);
+                        setCouponFeedback(res);
+                        if (res.ok) setCouponInput('');
+                      }}
+                      className="rounded-full bg-[#0F3D2E] px-5 py-2 text-xs font-semibold text-[#F7F4ED] hover:bg-[#0A2A20]"
+                    >
+                      Apply Coupon
+                    </button>
+                  </div>
+                )}
+
+                {couponFeedback && !appliedCoupon && (
+                  <p
+                    className={`mt-2 text-xs font-medium ${
+                      couponFeedback.ok ? 'text-emerald-700' : 'text-red-600'
+                    }`}
+                  >
+                    {couponFeedback.message}
+                  </p>
+                )}
+
+                {!appliedCoupon && activeCoupons.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {activeCoupons.map((cp) => (
+                      <button
+                        key={cp.id}
+                        type="button"
+                        onClick={() => {
+                          const res = applyCoupon(cp.code);
+                          setCouponFeedback(res);
+                        }}
+                        className="rounded-full border border-dashed border-[#B8934A]/70 bg-[#F7F4ED] px-3 py-1 text-[11px] font-semibold text-[#7A5C22] transition-colors hover:border-[#0F3D2E] hover:bg-[#DCE5DC]/45 hover:text-[#0F3D2E]"
+                      >
+                        {cp.code} · {cp.discountPercent}% OFF (Min ₹{cp.minOrderAmount})
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Price Breakdown Summary */}
               <div className="space-y-2 rounded-[20px] border border-[#0F3D2E]/15 bg-[#DCE5DC]/40 p-5 text-sm">
                 <div className="flex items-center justify-between text-[#46544E]">
@@ -260,6 +365,12 @@ export const EnquiryPage: React.FC = () => {
                     ₹{subtotal.toLocaleString('en-IN')}
                   </span>
                 </div>
+                {couponDiscount > 0 && appliedCoupon && (
+                  <div className="flex items-center justify-between font-medium text-[#0F3D2E]">
+                    <span>Coupon ({appliedCoupon.code})</span>
+                    <span>- ₹{couponDiscount.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between text-[#46544E]">
                   <span className="inline-flex items-center gap-1.5">
                     <Truck className="h-4 w-4 text-[#0F3D2E]" />
@@ -272,7 +383,7 @@ export const EnquiryPage: React.FC = () => {
                     Total Payable
                   </span>
                   <span className="font-serif text-2xl font-semibold tabular-nums text-[#0F3D2E]">
-                    ₹{subtotal.toLocaleString('en-IN')}
+                    ₹{finalTotal.toLocaleString('en-IN')}
                   </span>
                 </div>
               </div>
@@ -432,7 +543,7 @@ export const EnquiryPage: React.FC = () => {
                 disabled={submitting}
                 className="w-full rounded-full bg-[#0F3D2E] py-3.5 text-sm font-semibold text-[#F7F4ED] shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#0A2A20] disabled:opacity-60"
               >
-                {submitting ? 'Placing Order...' : `Place Order · ₹${subtotal.toLocaleString('en-IN')}`}
+                {submitting ? 'Placing Order...' : `Place Order · ₹${finalTotal.toLocaleString('en-IN')}`}
               </button>
             </form>
           </div>

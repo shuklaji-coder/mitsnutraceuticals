@@ -8,6 +8,7 @@ import { WishlistProvider } from './context/WishlistContext';
 import { EnquiryProvider } from './context/EnquiryContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { CartDrawer } from './components/CartDrawer';
 import { FloatingChatbot } from './components/FloatingChatbot';
 import { Preloader } from './components/Preloader';
 import { HomePage } from './pages/HomePage';
@@ -36,6 +37,9 @@ const WishlistPage = lazy(() =>
 );
 const OrdersPage = lazy(() =>
   import('./pages/OrdersPage').then((m) => ({ default: m.OrdersPage })),
+);
+const TrackOrderPage = lazy(() =>
+  import('./pages/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage })),
 );
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })),
@@ -80,6 +84,7 @@ const AnimatedRoutes: React.FC = () => {
           <Route path="/enquiry" element={<EnquiryPage />} />
           <Route path="/wishlist" element={<WishlistPage />} />
           <Route path="/orders" element={<OrdersPage />} />
+          <Route path="/track-order" element={<TrackOrderPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/privacy-policy" element={<LegalPage docType="privacy" />} />
@@ -132,6 +137,7 @@ const AppShell: React.FC = () => {
           <AnimatedRoutes />
         </div>
         <Footer />
+        <CartDrawer />
         <FloatingChatbot />
       </div>
     </>

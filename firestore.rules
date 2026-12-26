@@ -10,7 +10,7 @@ service cloud.firestore {
       );
     }
 
-    // Public catalog read; only authorized admins can modify products and categories
+    // Public catalog & active coupon read; only authorized admins can modify
     match /products/{productId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
@@ -19,6 +19,19 @@ service cloud.firestore {
     match /categories/{categoryId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
+    }
+
+    match /coupons/{couponId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Public single-document order tracking lookup by Invoice Number (no public list)
+    match /order_tracking/{invoiceNo} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if true;
+      allow update, delete: if isAdmin();
     }
 
     // Customer orders & clinical enquiries:

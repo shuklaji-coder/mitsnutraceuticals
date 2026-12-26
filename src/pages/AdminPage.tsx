@@ -28,6 +28,7 @@ import {
   FileDown,
   LogOut,
   ShieldAlert,
+  Tag,
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { ProductEntryModal } from '../components/admin/ProductEntryModal';
@@ -39,7 +40,7 @@ import { firebaseConfig } from '../lib/firebase';
 import { downloadInvoicePdf } from '../lib/invoicePdf';
 import { EDITORIAL_EASE } from '../components/MotionPrimitives';
 
-type AdminTab = 'overview' | 'products' | 'enquiries' | 'company' | 'firebase';
+type AdminTab = 'overview' | 'products' | 'enquiries' | 'coupons' | 'company' | 'firebase';
 
 const ADMIN_SESSION_KEY = 'mits_admin_session_v2';
 const ADMIN_PASSWORDS = ['Mits@2013', 'mits2013'];
@@ -63,6 +64,7 @@ const NAV_ITEMS: { id: AdminTab; label: string; Icon: React.ComponentType<{ clas
   { id: 'overview', label: 'Overview', Icon: LayoutDashboard },
   { id: 'products', label: 'Products & Entry', Icon: Package },
   { id: 'enquiries', label: 'Enquiries & Leads', Icon: Inbox },
+  { id: 'coupons', label: 'Coupons & Offers', Icon: Tag },
   { id: 'company', label: 'Categories & Quality', Icon: Building2 },
   { id: 'firebase', label: 'Firebase & Sync', Icon: Database },
 ];
@@ -80,12 +82,16 @@ export const AdminPage: React.FC = () => {
     categories,
     enquiries,
     activities,
+    coupons,
     syncState,
     syncError,
     analyticsSupported,
     deleteProduct,
     toggleFeatured,
     deleteCategory,
+    saveCoupon,
+    toggleCouponActive,
+    deleteCoupon,
     updateEnquiryStatus,
     deleteEnquiry,
     seedDefaultsToFirestore,
@@ -129,6 +135,13 @@ export const AdminPage: React.FC = () => {
 
   // Enquiry filters
   const [enquiryFilter, setEnquiryFilter] = useState<'all' | EnquiryStatus>('all');
+
+  // New coupon form state
+  const [newCouponCode, setNewCouponCode] = useState('');
+  const [newCouponPct, setNewCouponPct] = useState('10');
+  const [newCouponMin, setNewCouponMin] = useState('500');
+  const [newCouponMax, setNewCouponMax] = useState('300');
+  const [newCouponDesc, setNewCouponDesc] = useState('');
 
   // Toast / feedback banner
   const [notice, setNotice] = useState<string | null>(null);
@@ -1131,6 +1144,210 @@ export const AdminPage: React.FC = () => {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* ==================== TAB: COUPONS & OFFERS ==================== */}
+          {activeTab === 'coupons' && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="rounded-[22px] border border-[#14201B]/10 bg-white p-6 lg:col-span-7">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-serif text-xl text-[#14201B]">
+                      Promo &amp; Coupon Controls ({coupons.length})
+                    </h2>
+                    <p className="text-xs text-[#46544E]">
+                      Turn discount coupons ON or OFF anytime — reflected immediately in Cart Drawer
+                      &amp; Checkout.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 space-y-3">
+                  {coupons.map((cp) => (
+                    <div
+                      key={cp.id}
+                      className={`flex flex-wrap items-center justify-between gap-4 rounded-[16px] border p-4 transition-colors ${
+                        cp.active
+                          ? 'border-[#0F3D2E]/25 bg-[#F7F4ED]'
+                          : 'border-[#14201B]/10 bg-[#EFEAE0]/45 opacity-75'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-[#0F3D2E] px-3 py-0.5 font-mono text-xs font-bold text-[#F7F4ED]">
+                            {cp.code}
+                          </span>
+                          <span className="rounded-full bg-[#B8934A]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#7A5C22]">
+                            {cp.discountPercent}% OFF
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                              cp.active
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-stone-200 text-stone-700'
+                            }`}
+                          >
+                            {cp.active ? 'ACTIVE' : 'PAUSED'}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs text-[#14201B]">{cp.description}</p>
+                        <p className="mt-0.5 text-[11px] text-[#46544E]">
+                          Min order: ₹{cp.minOrderAmount.toLocaleString('en-IN')}
+                          {cp.maxDiscountAmount
+                            ? ` · Max discount: ₹${cp.maxDiscountAmount.toLocaleString('en-IN')}`
+                            : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void toggleCouponActive(cp.id);
+                            showNotice(
+                              `${cp.code} ${cp.active ? 'paused' : 'activated'} on storefront.`,
+                            );
+                          }}
+                          role="switch"
+                          aria-checked={cp.active}
+                          aria-label={`Toggle ${cp.code}`}
+                          className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full border transition-colors ${
+                            cp.active
+                              ? 'border-[#0F3D2E] bg-[#0F3D2E]'
+                              : 'border-[#14201B]/20 bg-stone-300'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                              cp.active ? 'translate-x-7' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void deleteCoupon(cp.id);
+                            showNotice(`Deleted coupon ${cp.code}.`);
+                          }}
+                          aria-label={`Delete coupon ${cp.code}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#14201B]/12 bg-white text-red-600 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-[22px] border border-[#14201B]/10 bg-white p-6 lg:col-span-5">
+                <h2 className="font-serif text-xl text-[#14201B]">Create New Coupon</h2>
+                <p className="mt-1 text-xs text-[#46544E]">
+                  Launch a festival, doctor referral, or first-order promo code.
+                </p>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const code = newCouponCode.trim().toUpperCase().replace(/\s+/g, '');
+                    if (!code) return;
+                    const pct = Math.min(80, Math.max(1, Number(newCouponPct) || 10));
+                    const minAmt = Math.max(0, Number(newCouponMin) || 0);
+                    const maxAmt = Math.max(0, Number(newCouponMax) || 0);
+                    void saveCoupon({
+                      id: `coupon-${Date.now()}`,
+                      code,
+                      description:
+                        newCouponDesc.trim() ||
+                        `${pct}% off on orders above ₹${minAmt.toLocaleString('en-IN')}`,
+                      discountPercent: pct,
+                      minOrderAmount: minAmt,
+                      maxDiscountAmount: maxAmt > 0 ? maxAmt : undefined,
+                      active: true,
+                    });
+                    setNewCouponCode('');
+                    setNewCouponDesc('');
+                    showNotice(`Created & activated coupon ${code} (${pct}% OFF).`);
+                  }}
+                  className="mt-5 space-y-3.5"
+                >
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                      Coupon Code *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newCouponCode}
+                      onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
+                      placeholder="e.g. WELLNESS25"
+                      className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED] px-3.5 py-2 font-mono text-sm uppercase focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
+                        Discount %
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={80}
+                        value={newCouponPct}
+                        onChange={(e) => setNewCouponPct(e.target.value)}
+                        className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED] px-3 py-2 text-sm focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
+                        Min Order ₹
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={newCouponMin}
+                        onChange={(e) => setNewCouponMin(e.target.value)}
+                        className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED] px-3 py-2 text-sm focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#46544E]">
+                        Max Cap ₹
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={newCouponMax}
+                        onChange={(e) => setNewCouponMax(e.target.value)}
+                        className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED] px-3 py-2 text-sm focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                      Short Offer Note
+                    </label>
+                    <input
+                      type="text"
+                      value={newCouponDesc}
+                      onChange={(e) => setNewCouponDesc(e.target.value)}
+                      placeholder="e.g. Special discount on protein range"
+                      className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED] px-3.5 py-2 text-xs focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F3D2E] px-5 py-2.5 text-xs font-semibold text-[#F7F4ED] shadow-xs hover:bg-[#0A2A20]"
+                  >
+                    <Plus className="h-3.5 w-3.5 text-[#B8934A]" />
+                    <span>Add &amp; Activate Coupon</span>
+                  </button>
+                </form>
+              </div>
             </div>
           )}
 
