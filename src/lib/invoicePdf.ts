@@ -1,4 +1,3 @@
-import { jsPDF } from 'jspdf';
 import { COMPANY_INFO } from '../data/mitsData';
 
 export interface InvoiceLineItem {
@@ -57,6 +56,7 @@ async function loadLogoPngDataUrl(): Promise<{ dataUrl: string; width: number; h
 }
 
 export async function downloadInvoicePdf(invoice: InvoiceData): Promise<void> {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth(); // 210
   const pageHeight = doc.internal.pageSize.getHeight(); // 297

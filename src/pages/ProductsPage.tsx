@@ -1,25 +1,31 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Search } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import { useCatalog } from '../context/CatalogContext';
 import { ProductCategoryId } from '../data/mitsData';
 import { EDITORIAL_EASE } from '../components/MotionPrimitives';
 import { ProductCard } from '../components/ProductCard';
+
+type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
+type FormatOption = 'all' | 'Powder Tin' | 'Tablet / Capsule' | 'Oral Liquid / Oil';
 
 export const ProductsPage: React.FC = () => {
   const prefersReduced = useReducedMotion();
   const { products, categories } = useCatalog();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialCat = (searchParams.get('category') as 'all' | ProductCategoryId) || 'all';
-  const [category, setCategory] = useState<'all' | ProductCategoryId>(initialCat);
+  // Derive category directly from URL searchParams so Footer/Navbar category links always sync
+  const category = (searchParams.get('category') as 'all' | ProductCategoryId) || 'all';
   const [query, setQuery] = useState('');
+  const [formatFilter, setFormatFilter] = useState<FormatOption>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('featured');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return products.filter((p) => {
+    const list = products.filter((p) => {
       if (category !== 'all' && p.categoryId !== category) return false;
+      if (formatFilter !== 'all' && p.format !== formatFilter) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -28,16 +34,28 @@ export const ProductsPage: React.FC = () => {
         p.compositionSummary.toLowerCase().includes(q)
       );
     });
-  }, [products, category, query]);
+
+    const sorted = [...list];
+    if (sortBy === 'price-asc') {
+      sorted.sort((a, b) => a.price - b.price);
+    } else if (sortBy === 'price-desc') {
+      sorted.sort((a, b) => b.price - a.price);
+    } else if (sortBy === 'name-asc') {
+      sorted.sort((a, b) => a.name.localeCompare(b.name));
+    } else {
+      sorted.sort((a, b) => Number(b.featured) - Number(a.featured));
+    }
+    return sorted;
+  }, [products, category, formatFilter, sortBy, query]);
 
   const handleCategoryChange = (next: 'all' | ProductCategoryId) => {
-    setCategory(next);
+    const nextParams = new URLSearchParams(searchParams);
     if (next === 'all') {
-      searchParams.delete('category');
+      nextParams.delete('category');
     } else {
-      searchParams.set('category', next);
+      nextParams.set('category', next);
     }
-    setSearchParams(searchParams, { replace: true });
+    setSearchParams(nextParams, { replace: true });
   };
 
   return (
@@ -75,41 +93,94 @@ export const ProductsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Category Filter Chips */}
-        <div className="no-scrollbar mt-8 flex items-center gap-2 overflow-x-auto pb-2">
-          <button
-            type="button"
-            onClick={() => handleCategoryChange('all')}
-            className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors sm:text-sm ${
-              category === 'all'
-                ? 'bg-[#0F3D2E] text-[#F7F4ED]'
-                : 'border border-[#14201B]/12 bg-white text-[#46544E] hover:text-[#14201B]'
-            }`}
-          >
-            All ({products.length})
-          </button>
-          {categories.map((cat) => (
+        {/* Category Filter Chips + Format & Sort Controls */}
+        <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
             <button
-              key={cat.id}
               type="button"
-              onClick={() => handleCategoryChange(cat.id)}
+              onClick={() => handleCategoryChange('all')}
               className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors sm:text-sm ${
-                category === cat.id
+                category === 'all'
                   ? 'bg-[#0F3D2E] text-[#F7F4ED]'
                   : 'border border-[#14201B]/12 bg-white text-[#46544E] hover:text-[#14201B]'
               }`}
             >
-              {cat.name}
+              All ({products.length})
             </button>
-          ))}
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => handleCategoryChange(cat.id)}
+                className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors sm:text-sm ${
+                  category === cat.id
+                    ? 'bg-[#0F3D2E] text-[#F7F4ED]'
+                    : 'border border-[#14201B]/12 bg-white text-[#46544E] hover:text-[#14201B]'
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#46544E]">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#0F3D2E]" />
+              <span>Filter:</span>
+            </span>
+            <select
+              aria-label="Filter by dosage format"
+              value={formatFilter}
+              onChange={(e) => setFormatFilter(e.target.value as FormatOption)}
+              className="rounded-full border border-[#14201B]/15 bg-white px-3.5 py-2 text-xs font-medium text-[#14201B] focus:border-[#0F3D2E] focus:outline-none"
+            >
+              <option value="all">All Formats</option>
+              <option value="Powder Tin">Powder Tin</option>
+              <option value="Tablet / Capsule">Tablet / Capsule</option>
+              <option value="Oral Liquid / Oil">Oral Liquid / Oil</option>
+            </select>
+
+            <select
+              aria-label="Sort products"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="rounded-full border border-[#14201B]/15 bg-white px-3.5 py-2 text-xs font-medium text-[#14201B] focus:border-[#0F3D2E] focus:outline-none"
+            >
+              <option value="featured">Sort: Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="name-asc">Name: A to Z</option>
+            </select>
+          </div>
         </div>
 
         {/* Grid */}
-        <div className="mx-auto mt-8 grid max-w-[1040px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {filtered.length === 0 ? (
+          <div className="mx-auto mt-10 max-w-lg rounded-[22px] border border-[#14201B]/10 bg-white p-10 text-center">
+            <p className="font-serif text-2xl text-[#14201B]">No matching formulations</p>
+            <p className="mt-2 text-sm text-[#46544E]">
+              Try clearing your search or switching category and format filters.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setFormatFilter('all');
+                setSortBy('featured');
+                handleCategoryChange('all');
+              }}
+              className="mt-5 rounded-full bg-[#0F3D2E] px-5 py-2.5 text-xs font-semibold text-[#F7F4ED]"
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <div className="mx-auto mt-8 grid max-w-[1040px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
       </div>
     </motion.main>
   );

@@ -310,9 +310,17 @@ export const Footer: React.FC = () => {
             © {new Date().getFullYear()} {COMPANY_INFO.name} · Clinical formulations are intended for
             use under medical supervision.
           </p>
-          <p className="text-[#DCE5DC]/80">
-            Vasai (W), Palghar · Pan-India Clinical &amp; Customer Delivery
-          </p>
+          <div className="flex flex-wrap items-center gap-4 text-[#DCE5DC]/80">
+            <Link to="/privacy-policy" className="hover:text-[#F7F4ED]">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="hover:text-[#F7F4ED]">
+              Terms
+            </Link>
+            <Link to="/shipping-returns" className="hover:text-[#F7F4ED]">
+              Shipping &amp; Returns
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
