@@ -210,9 +210,6 @@ export const Footer: React.FC = () => {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-[11px] text-[#DCE5DC]/60">
-              Proposed category grouping — subject to client approval.
-            </p>
           </div>
 
           {/* Column 3: Navigation */}
@@ -246,8 +243,13 @@ export const Footer: React.FC = () => {
                   to="/enquiry"
                   className="inline-flex items-center gap-1 text-[#F7F4ED] hover:text-[#B8934A]"
                 >
-                  <span>Enquiry List</span>
+                  <span>Cart &amp; Checkout</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </li>
+              <li>
+                <Link to="/orders" className="hover:text-[#F7F4ED]">
+                  My Orders
                 </Link>
               </li>
             </ul>
@@ -297,7 +299,7 @@ export const Footer: React.FC = () => {
             use under medical supervision.
           </p>
           <p className="text-[#DCE5DC]/80">
-            Concept redesign demo · Enquiry cart does not process prices or live payments.
+            Vasai (W), Palghar · Pan-India Clinical &amp; Customer Delivery
           </p>
         </div>
       </div>

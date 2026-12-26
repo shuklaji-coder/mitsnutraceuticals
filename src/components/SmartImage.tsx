@@ -66,7 +66,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({
       )}
 
       {badgeText && (
-        <span className="pointer-events-none absolute top-3 right-3 rounded-full border border-[#14201B]/10 bg-[#F7F4ED]/92 px-3 py-1 text-[11px] font-medium text-[#0F3D2E] backdrop-blur-sm">
+        <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-full border border-[#14201B]/10 bg-[#F7F4ED]/92 px-2.5 py-0.5 text-[10px] font-medium text-[#0F3D2E] backdrop-blur-sm">
           {badgeText}
         </span>
       )}

@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform, useSpring, useReducedMotion } from 'framer-motion';
 import { Phone, Mail, CheckCircle2, AlertCircle } from 'lucide-react';
 import { COMPANY_INFO } from '../../data/mitsData';
+import { useAuth } from '../../context/AuthContext';
 import { useCatalog } from '../../context/CatalogContext';
 import { EDITORIAL_EASE, ScrollFadeUp } from '../MotionPrimitives';
 
@@ -16,6 +17,7 @@ export const HealthcareEnquiryBand: React.FC = () => {
   const prefersReduced = useReducedMotion();
   const bandRef = useRef<HTMLElement>(null);
   const [role, setRole] = useState<AudienceRole>('Doctor / Clinician');
+  const { user } = useAuth();
   const { submitEnquiry } = useCatalog();
 
   const { scrollYProgress } = useScroll({
@@ -50,6 +52,8 @@ export const HealthcareEnquiryBand: React.FC = () => {
       organisation: organisation.trim(),
       contact: contact.trim(),
       notes: notes.trim(),
+      userId: user?.uid,
+      userEmail: user?.email ?? undefined,
     });
     setSubmitted(true);
   };
@@ -116,7 +120,7 @@ export const HealthcareEnquiryBand: React.FC = () => {
                     Clinical & Trade Enquiry
                   </h3>
                   <span className="rounded-full border border-[#B8934A]/45 bg-[#B8934A]/15 px-3 py-1 text-[11px] font-medium text-[#F7F4ED]">
-                    Demo form only
+                    Institutional Desk
                   </span>
                 </div>
 
@@ -130,11 +134,11 @@ export const HealthcareEnquiryBand: React.FC = () => {
                       aria-hidden="true"
                     />
                     <h4 className="mt-3 font-serif text-2xl text-[#F7F4ED]">
-                      Demo enquiry recorded locally
+                      Enquiry submitted successfully
                     </h4>
                     <p className="mt-2 text-sm text-[#DCE5DC]/85">
-                      Thank you, {name}. This is a demonstration preview — no live message was
-                      transmitted. For official enquiries, please contact {COMPANY_INFO.email}.
+                      Thank you, {name}. Your clinical &amp; trade enquiry has been recorded. Our
+                      team will respond shortly, or you can reach us at {COMPANY_INFO.email}.
                     </p>
                     <button
                       type="button"
@@ -147,7 +151,7 @@ export const HealthcareEnquiryBand: React.FC = () => {
                       }}
                       className="mt-5 rounded-full border border-[#F7F4ED]/30 px-5 py-2 text-xs font-medium text-[#F7F4ED] hover:bg-[#F7F4ED]/10"
                     >
-                      Submit another demo enquiry
+                      Submit another enquiry
                     </button>
                   </div>
                 ) : (
@@ -254,13 +258,13 @@ export const HealthcareEnquiryBand: React.FC = () => {
 
                     <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-[11px] leading-snug text-[#DCE5DC]/75">
-                        Demo form only — does not transmit data or provide medical advice.
+                        Direct institutional enquiry — does not constitute medical advice.
                       </p>
                       <button
                         type="submit"
                         className="shrink-0 rounded-full bg-[#F7F4ED] px-7 py-3 text-sm font-medium text-[#0F3D2E] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-[#DCE5DC]"
                       >
-                        Send demo enquiry
+                        Submit Enquiry
                       </button>
                     </div>
                   </form>

@@ -48,7 +48,7 @@ export const QualityStickySection: React.FC = () => {
 
           <div className="inline-flex items-center gap-2 self-start rounded-full border border-[#B8934A]/40 bg-[#F7F4ED] px-4 py-2 text-xs font-medium text-[#14201B] lg:self-auto">
             <ClipboardCheck className="h-4 w-4 text-[#B8934A]" aria-hidden="true" />
-            <span>Process steps marked for client verification</span>
+            <span>WHO-GMP, ISO &amp; FSSAI aligned process</span>
           </div>
         </ScrollFadeUp>
 

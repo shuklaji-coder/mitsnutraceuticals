@@ -57,7 +57,7 @@ function buildBotReply(
   // Category picker request
   if (/browse by category|categories|category/.test(q)) {
     return {
-      text: 'Choose any of the 7 clinical nutrition categories below (proposed grouping — subject to client approval) to inspect its formulations:',
+      text: 'Choose any of the 7 clinical nutrition categories below to inspect its formulations:',
       showCategoryPicker: true,
     };
   }
@@ -70,16 +70,17 @@ function buildBotReply(
   ) {
     return {
       text:
-        'This demo assistant cannot provide medical advice or dosage instructions. Clinical formulations (Protein, Critical Care, Diabetes, Renal, and Pregnancy) carry the guidance: "Use under medical supervision". Please consult a doctor or clinical dietitian.',
+        'This assistant cannot provide medical advice or dosage instructions. Clinical formulations (Protein, Critical Care, Diabetes, Renal, and Pregnancy) carry the guidance: "Use under medical supervision". Please consult a doctor or clinical dietitian.',
       includeWhatsApp: true,
     };
   }
 
-  // Price / MRP guard
+  // Price / MRP query
   if (/\b(price|cost|mrp|rate|buy|order|payment|discount|kitne ka|kimat|bhao)\b/.test(q)) {
     return {
       text:
-        'Pricing and checkout are not listed on this site. You can add products to your Enquiry List or message our team directly on WhatsApp (+91 96195 22139) for institutional or trade quotations.',
+        'Every product displays live pricing and MRP discounts directly on its card. You can tap "Add to Cart" below on any formulation to book online, or message us on WhatsApp (+91 96195 22139) for bulk hospital/institutional quotes.',
+      matchedProducts: catalogProducts.filter((p) => p.featured).slice(0, 4),
       includeWhatsApp: true,
     };
   }
@@ -136,9 +137,7 @@ function buildBotReply(
     return {
       text: `Showing ${catProducts.length} formulation${
         catProducts.length > 1 ? 's' : ''
-      } under ${matchedCats
-        .map((c) => c.name)
-        .join(' & ')} (proposed grouping — subject to client approval):`,
+      } under ${matchedCats.map((c) => c.name).join(' & ')}:`,
       matchedProducts: catProducts,
       showCategoryPicker: true,
     };
@@ -157,7 +156,7 @@ function buildBotReply(
   if (/\b(cert|iso|gmp|haccp|fssai|halal|quality|lab|research|sourcing|manufacturing)\b/.test(q)) {
     const steps = QUALITY_STEPS.map((s) => `${s.stepNumber} ${s.title}`).join(' → ');
     return {
-      text: `Quality Architecture (4 stages marked for client verification): ${steps}.\n\nDetailed R&D and QC test specifications are marked "To be provided" pending client review.`,
+      text: `Quality Architecture: ${steps}.\n\nAll formulations follow WHO-GMP, ISO 22000:2018, ISO 9001:2015, HACCP, FSSAI, and HALAL quality frameworks.`,
       showCertifications: true,
     };
   }
@@ -182,10 +181,10 @@ function buildBotReply(
     };
   }
 
-  // Enquiry / Demo notice
+  // Enquiry / Order notice
   if (/\b(enquir|cart|demo|how|kaise)\b/.test(q)) {
     return {
-      text: `You can add products from the Home page or directly from cards in this chat, view your Enquiry count in the header, or submit the Healthcare Professionals demo form on the Home page. Forms are demo-only; for live trade enquiries, message us on WhatsApp (${COMPANY_INFO.whatsapp.display}) or ${COMPANY_INFO.email}.`,
+      text: `You can add products from the Home page, Search bar, or directly from cards in this chat, sign in with Google, and place your order in the Cart. For trade enquiries, message us on WhatsApp (${COMPANY_INFO.whatsapp.display}) or ${COMPANY_INFO.email}.`,
       includeWhatsApp: true,
     };
   }
@@ -200,7 +199,7 @@ function buildBotReply(
 const WELCOME_MESSAGE = (): ChatMessage => ({
   id: 'welcome',
   sender: 'bot',
-  text: `Welcome to ${COMPANY_INFO.name} (Est. 2013). Ask me about any of our 15 clinical & daily nutrition products, certifications, quality process, or Vasai (W) office details.\n\nNote: Demo guide only — does not provide medical advice.`,
+  text: `Welcome to ${COMPANY_INFO.name} (Est. 2013). Ask me about our clinical & daily nutrition products, prices, certifications, or Vasai (W) office details.\n\nNote: Informational guide only — does not provide medical advice.`,
   showCategoryPicker: true,
   timestamp: formatTime(),
 });
@@ -382,7 +381,7 @@ export const FloatingChatbot: React.FC = () => {
                     Mits Website Guide
                   </h2>
                   <p className="truncate text-[11px] text-[#DCE5DC]/85">
-                    Demo assistant · Est. 2013
+                    Mits Assistant · Est. 2013
                   </p>
                 </div>
               </div>

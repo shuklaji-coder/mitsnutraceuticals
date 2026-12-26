@@ -12,10 +12,12 @@ import { Preloader } from './components/Preloader';
 import { HomePage } from './pages/HomePage';
 import { ProductsPage } from './pages/ProductsPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
+import { AboutPage } from './pages/AboutPage';
+import { ContactPage } from './pages/ContactPage';
 import { EnquiryPage } from './pages/EnquiryPage';
+import { OrdersPage } from './pages/OrdersPage';
 import { LoginPage } from './pages/LoginPage';
 import { AdminPage } from './pages/AdminPage';
-import { PhaseTwoPlaceholder } from './pages/PhaseTwoPlaceholder';
 import { trackAnalyticsEvent } from './lib/firebase';
 
 const AnimatedRoutes: React.FC = () => {
@@ -35,25 +37,10 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/" element={<HomePage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/products/:slug" element={<ProductDetailPage />} />
-        <Route
-          path="/about"
-          element={
-            <PhaseTwoPlaceholder
-              title="About Mits Nutraceuticals"
-              description="The 2013 timeline and expanded regulatory certification overview will be built once the Design System and Home page are approved."
-            />
-          }
-        />
-        <Route
-          path="/contact"
-          element={
-            <PhaseTwoPlaceholder
-              title="Contact & Vasai (W) Location"
-              description="The full validated contact page, map, and office directory will follow in Phase 2 after Home approval."
-            />
-          }
-        />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         <Route path="/enquiry" element={<EnquiryPage />} />
+        <Route path="/orders" element={<OrdersPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<HomePage />} />

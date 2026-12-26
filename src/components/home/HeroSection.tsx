@@ -220,8 +220,7 @@ export const HeroSection: React.FC = () => {
                   Nutrition, guided by science.
                 </h1>
                 <p className="mt-0.5 text-xs text-[#46544E]">
-                  Mits Nutraceuticals Pvt. Ltd. · Vasai (W) · Use under medical supervision ·
-                  Concept visual
+                  Mits Nutraceuticals Pvt. Ltd. · Vasai (W) · Use under medical supervision
                 </p>
               </div>
 
@@ -323,7 +322,7 @@ export const HeroSection: React.FC = () => {
             <div className="flex items-center justify-between gap-2 border-t border-[#14201B]/8 bg-[#F7F4ED]/95 px-3.5 py-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#14201B]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#B8934A]" aria-hidden="true" />
-                <span>Concept visual · {currentSlide.productName}</span>
+                <span>Featured · {currentSlide.productName}</span>
               </span>
 
               <div className="flex items-center gap-1">

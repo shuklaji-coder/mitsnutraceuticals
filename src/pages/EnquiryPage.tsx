@@ -9,11 +9,16 @@ import {
   ShieldCheck,
   Minus,
   Plus,
+  Truck,
+  CreditCard,
+  Banknote,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useEnquiry } from '../context/EnquiryContext';
 import { useCatalog } from '../context/CatalogContext';
 import { EDITORIAL_EASE } from '../components/MotionPrimitives';
+
+type PaymentMethod = 'Cash on Delivery (COD)' | 'UPI / Online Payment';
 
 export const EnquiryPage: React.FC = () => {
   const prefersReduced = useReducedMotion();
@@ -22,19 +27,26 @@ export const EnquiryPage: React.FC = () => {
     useEnquiry();
   const { submitEnquiry } = useCatalog();
 
-  const [role, setRole] = useState('Doctor / Clinician');
   const [name, setName] = useState('');
-  const [organisation, setOrganisation] = useState('');
-  const [contact, setContact] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [address, setAddress] = useState('');
+  const [city, setCity] = useState('');
+  const [pincode, setPincode] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash on Delivery (COD)');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [submittedOrder, setSubmittedOrder] = useState<{
+    name: string;
+    total: number;
+    paymentMethod: PaymentMethod;
+  } | null>(null);
 
   useEffect(() => {
     if (!user) return;
     if (!name && user.displayName) setName(user.displayName);
-    if (!contact && user.email) setContact(user.email);
-  }, [user, name, contact]);
+    if (!email && user.email) setEmail(user.email);
+  }, [user, name, email]);
 
   if (!authLoading && !user) {
     return <Navigate to="/login?redirect=/enquiry" replace />;
@@ -42,20 +54,24 @@ export const EnquiryPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !contact.trim()) {
-      setError('Please enter your name and phone or email.');
+    if (!name.trim() || !phone.trim() || !address.trim() || !city.trim() || !pincode.trim()) {
+      setError('Please fill in your name, phone number, delivery address, city, and pincode.');
       return;
     }
     setError(null);
+    const orderTotal = subtotal;
+
     await submitEnquiry({
       source: 'enquiry-cart',
-      role,
+      role: 'Customer Order',
       name: name.trim(),
-      organisation: organisation.trim(),
-      contact: contact.trim(),
-      notes: `${notes.trim() ? notes.trim() + ' | ' : ''}Cart Subtotal: ₹${subtotal.toLocaleString(
+      organisation: `${address.trim()}, ${city.trim()} - ${pincode.trim()}`,
+      contact: `${phone.trim()}${email.trim() ? ` · ${email.trim()}` : ''}`,
+      notes: `Payment: ${paymentMethod} | Order Total: ₹${orderTotal.toLocaleString(
         'en-IN',
-      )} (${totalCount} units)`,
+      )} (${totalCount} items)${notes.trim() ? ` | Note: ${notes.trim()}` : ''}`,
+      userId: user?.uid,
+      userEmail: user?.email ?? undefined,
       items: items.map((i) => ({
         id: i.product.id,
         name: i.product.name,
@@ -65,8 +81,9 @@ export const EnquiryPage: React.FC = () => {
         }`,
       })),
     });
+
     clearItems();
-    setSubmitted(true);
+    setSubmittedOrder({ name: name.trim(), total: orderTotal, paymentMethod });
   };
 
   return (
@@ -81,10 +98,10 @@ export const EnquiryPage: React.FC = () => {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7A5C22]">
-              Your Cart &amp; Booking
+              Checkout &amp; Delivery
             </span>
             <h1 className="mt-2 font-serif text-3xl font-normal text-[#14201B] sm:text-5xl">
-              Shopping Cart ({totalCount})
+              Your Cart ({totalCount})
             </h1>
           </div>
 
@@ -110,21 +127,27 @@ export const EnquiryPage: React.FC = () => {
           )}
         </div>
 
-        {submitted ? (
-          <div className="mt-8 rounded-[24px] border border-[#0F3D2E]/15 bg-white p-10 text-center">
+        {submittedOrder ? (
+          <div className="mt-8 rounded-[24px] border border-[#0F3D2E]/15 bg-white p-10 text-center shadow-xs">
             <CheckCircle2 className="mx-auto h-12 w-12 text-[#0F3D2E]" />
-            <h2 className="mt-4 font-serif text-2xl text-[#14201B]">
-              Booking &amp; order request submitted
+            <h2 className="mt-4 font-serif text-3xl text-[#14201B]">
+              Order placed successfully!
             </h2>
-            <p className="mt-2 text-sm text-[#46544E]">
-              Thank you, {name}! Your product order/enquiry has been recorded.
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#46544E]">
+              Thank you, <strong className="text-[#14201B]">{submittedOrder.name}</strong>. Your
+              order of{' '}
+              <strong className="text-[#0F3D2E]">
+                ₹{submittedOrder.total.toLocaleString('en-IN')}
+              </strong>{' '}
+              ({submittedOrder.paymentMethod}) has been received. Our team will confirm dispatch
+              shortly.
             </p>
-            <div className="mt-6 flex justify-center gap-3">
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
                 to="/products"
                 className="rounded-full bg-[#0F3D2E] px-6 py-2.5 text-sm font-medium text-[#F7F4ED]"
               >
-                Browse Products
+                Continue Shopping
               </Link>
               <Link
                 to="/"
@@ -139,39 +162,47 @@ export const EnquiryPage: React.FC = () => {
             <ShoppingCart className="mx-auto h-10 w-10 text-[#0F3D2E]/45" />
             <h2 className="mt-3 font-serif text-2xl text-[#14201B]">Your cart is empty</h2>
             <p className="mt-1 text-sm text-[#46544E]">
-              Add formulations from the Home page or Complete Catalogue to book or enquire.
+              Add products from our nutrition range to place your order.
             </p>
             <Link
               to="/products"
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#0F3D2E] px-6 py-3 text-sm font-medium text-[#F7F4ED]"
             >
-              <span>Browse Catalogue</span>
+              <span>Shop Products</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
+            {/* Left Cart Items */}
             <div className="space-y-4 lg:col-span-7">
               {items.map(({ product, quantity, quantityNote }) => (
                 <div
                   key={product.id}
                   className="flex flex-col gap-4 rounded-[20px] border border-[#14201B]/10 bg-white p-4 shadow-xs sm:flex-row sm:items-center"
                 >
-                  <img
-                    src={product.image}
-                    alt={product.imageAlt}
-                    className="h-20 w-20 shrink-0 rounded-[14px] bg-[#EFEAE0] object-cover"
-                  />
+                  <Link to={`/products/${product.slug}`} className="shrink-0">
+                    <img
+                      src={product.image}
+                      alt={product.imageAlt}
+                      className="h-20 w-20 rounded-[14px] bg-[#EFEAE0] object-cover"
+                    />
+                  </Link>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-serif text-lg font-medium text-[#14201B]">{product.name}</p>
+                      <Link
+                        to={`/products/${product.slug}`}
+                        className="font-serif text-lg font-medium text-[#14201B] hover:text-[#0F3D2E]"
+                      >
+                        {product.name}
+                      </Link>
                       <p className="font-serif text-lg font-semibold tabular-nums text-[#0F3D2E]">
                         ₹{(product.price * quantity).toLocaleString('en-IN')}
                       </p>
                     </div>
                     <p className="text-xs text-[#46544E]">
-                      {product.categoryName} · {product.packSize} · ₹
-                      {product.price.toLocaleString('en-IN')} / unit
+                      {product.packSize} · {product.flavourOrVariant} · ₹
+                      {product.price.toLocaleString('en-IN')} each
                     </p>
 
                     <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -201,7 +232,7 @@ export const EnquiryPage: React.FC = () => {
                         type="text"
                         value={quantityNote}
                         onChange={(e) => updateQuantityNote(product.id, e.target.value)}
-                        placeholder="Pack / delivery note"
+                        placeholder="Flavour / gift note (optional)"
                         className="min-w-[160px] flex-1 rounded-lg border border-[#14201B]/12 bg-[#F7F4ED] px-3 py-1.5 text-xs"
                       />
                     </div>
@@ -217,89 +248,186 @@ export const EnquiryPage: React.FC = () => {
                 </div>
               ))}
 
-              {/* Order Subtotal Card */}
-              <div className="flex items-center justify-between rounded-[18px] border border-[#0F3D2E]/15 bg-[#DCE5DC]/45 px-5 py-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#0F3D2E]">
-                    Estimated Cart Total ({totalCount} units)
-                  </p>
-                  <p className="text-[11px] text-[#46544E]">
-                    Institutional / bulk pricing confirmed by Mits team
-                  </p>
+              {/* Price Breakdown Summary */}
+              <div className="space-y-2 rounded-[20px] border border-[#0F3D2E]/15 bg-[#DCE5DC]/40 p-5 text-sm">
+                <div className="flex items-center justify-between text-[#46544E]">
+                  <span>Items Subtotal ({totalCount} units)</span>
+                  <span className="font-medium text-[#14201B]">
+                    ₹{subtotal.toLocaleString('en-IN')}
+                  </span>
                 </div>
-                <p className="font-serif text-2xl font-semibold tabular-nums text-[#0F3D2E]">
-                  ₹{subtotal.toLocaleString('en-IN')}
-                </p>
+                <div className="flex items-center justify-between text-[#46544E]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Truck className="h-4 w-4 text-[#0F3D2E]" />
+                    Delivery (All over India)
+                  </span>
+                  <span className="font-semibold text-[#0F3D2E]">FREE</span>
+                </div>
+                <div className="flex items-center justify-between border-t border-[#0F3D2E]/15 pt-3">
+                  <span className="font-serif text-lg font-medium text-[#14201B]">
+                    Total Payable
+                  </span>
+                  <span className="font-serif text-2xl font-semibold tabular-nums text-[#0F3D2E]">
+                    ₹{subtotal.toLocaleString('en-IN')}
+                  </span>
+                </div>
               </div>
             </div>
 
+            {/* Right Customer Checkout Form */}
             <form
               onSubmit={handleSubmit}
-              className="space-y-4 self-start rounded-[22px] border border-[#14201B]/10 bg-white p-6 lg:col-span-5"
+              className="space-y-4 self-start rounded-[22px] border border-[#14201B]/10 bg-white p-6 shadow-xs lg:col-span-5"
             >
-              <h2 className="font-serif text-xl text-[#14201B]">Confirm Booking / Order</h2>
               <div>
-                <label className="block text-xs font-semibold uppercase text-[#46544E]">Role</label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED] px-3.5 py-2.5 text-sm"
-                >
-                  <option>Doctor / Clinician</option>
-                  <option>Clinical Dietitian</option>
-                  <option>Hospital Procurement</option>
-                  <option>Distributor / Pharmacy</option>
-                  <option>Patient / Caregiver</option>
-                </select>
+                <h2 className="font-serif text-2xl text-[#14201B]">Delivery Details</h2>
+                <p className="mt-0.5 text-xs text-[#46544E]">
+                  Enter your shipping address to place your order
+                </p>
               </div>
+
               <div>
-                <label className="block text-xs font-semibold uppercase text-[#46544E]">Name *</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                  Full Name *
+                </label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED] px-3.5 py-2.5 text-sm"
+                  placeholder="Your full name"
+                  className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED]/65 px-3.5 py-2.5 text-sm focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
                 />
               </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                    Mobile Number *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98..."
+                    className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED]/65 px-3.5 py-2.5 text-sm focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@gmail.com"
+                    className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED]/65 px-3.5 py-2.5 text-sm focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-semibold uppercase text-[#46544E]">
-                  Hospital / Clinic / City
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                  Delivery Address *
                 </label>
-                <input
-                  type="text"
-                  value={organisation}
-                  onChange={(e) => setOrganisation(e.target.value)}
-                  className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED] px-3.5 py-2.5 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold uppercase text-[#46544E]">
-                  Phone or Email *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={contact}
-                  onChange={(e) => setContact(e.target.value)}
-                  className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED] px-3.5 py-2.5 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold uppercase text-[#46544E]">Notes</label>
                 <textarea
                   rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED] px-3.5 py-2.5 text-sm"
+                  required
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="House / Flat no., Building, Street, Area"
+                  className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED]/65 px-3.5 py-2.5 text-sm focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
                 />
               </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                    City / State *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g., Mumbai"
+                    className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED]/65 px-3.5 py-2.5 text-sm focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                    Pincode *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value)}
+                    placeholder="400001"
+                    className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED]/65 px-3.5 py-2.5 text-sm focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                  Payment Method
+                </span>
+                <div className="mt-1.5 grid grid-cols-2 gap-2.5">
+                  {[
+                    {
+                      id: 'Cash on Delivery (COD)' as PaymentMethod,
+                      label: 'Cash on Delivery',
+                      Icon: Banknote,
+                    },
+                    {
+                      id: 'UPI / Online Payment' as PaymentMethod,
+                      label: 'UPI / Online',
+                      Icon: CreditCard,
+                    },
+                  ].map(({ id, label, Icon }) => {
+                    const active = paymentMethod === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setPaymentMethod(id)}
+                        className={`flex items-center justify-center gap-2 rounded-[12px] border px-3 py-2.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? 'border-[#0F3D2E] bg-[#0F3D2E] text-[#F7F4ED]'
+                            : 'border-[#14201B]/15 bg-[#F7F4ED]/65 text-[#14201B] hover:border-[#0F3D2E]'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                  Delivery Instructions (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="e.g., Call before delivery"
+                  className="mt-1 w-full rounded-[12px] border border-[#14201B]/15 bg-[#F7F4ED]/65 px-3.5 py-2.5 text-sm focus:border-[#0F3D2E] focus:bg-white focus:outline-none"
+                />
+              </div>
+
               {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+
               <button
                 type="submit"
-                className="w-full rounded-full bg-[#0F3D2E] py-3 text-sm font-semibold text-[#F7F4ED] shadow-sm hover:bg-[#0A2A20]"
+                className="w-full rounded-full bg-[#0F3D2E] py-3.5 text-sm font-semibold text-[#F7F4ED] shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#0A2A20]"
               >
-                Confirm Booking · ₹{subtotal.toLocaleString('en-IN')}
+                Place Order · ₹{subtotal.toLocaleString('en-IN')}
               </button>
             </form>
           </div>

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, useScroll, useSpring, useMotionValueEvent, AnimatePresence } from 'framer-motion';
-import { Menu, X, ShoppingCart, LogIn, LogOut, User as UserIcon } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogIn, LogOut, User as UserIcon, Search, PackageCheck } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { SearchModal } from './SearchModal';
 import { useAuth } from '../context/AuthContext';
 import { useEnquiry } from '../context/EnquiryContext';
 import { EDITORIAL_EASE } from './MotionPrimitives';
@@ -24,9 +25,21 @@ export const Navbar: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const location = useLocation();
   const { user, signOut } = useAuth();
   const { totalCount, lastAddedName } = useEnquiry();
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     const isNowScrolled = latest > 36;
@@ -89,6 +102,16 @@ export const Navbar: React.FC = () => {
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search medicines and products"
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-[#14201B]/15 bg-white/85 px-2.5 text-xs font-medium text-[#46544E] transition-colors hover:border-[#0F3D2E] hover:text-[#14201B] sm:px-3.5"
+            >
+              <Search className="h-3.5 w-3.5 text-[#0F3D2E]" aria-hidden="true" />
+              <span className="hidden lg:inline">Search medicine...</span>
+            </button>
+
             {user ? (
               <div className="relative hidden sm:block">
                 <button
@@ -121,13 +144,21 @@ export const Navbar: React.FC = () => {
                       </p>
                       <p className="truncate text-[11px] text-[#46544E]">{user.email}</p>
                     </div>
+                    <Link
+                      to="/orders"
+                      onClick={() => setAccountOpen(false)}
+                      className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[#0F3D2E] hover:bg-[#DCE5DC]/60"
+                    >
+                      <PackageCheck className="h-3.5 w-3.5" />
+                      <span>My Orders</span>
+                    </Link>
                     <button
                       type="button"
                       onClick={() => {
                         setAccountOpen(false);
                         void signOut();
                       }}
-                      className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50"
+                      className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       <span>Sign out</span>
@@ -215,17 +246,27 @@ export const Navbar: React.FC = () => {
                 );
               })}
               {user ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    void signOut();
-                  }}
-                  className="flex items-center gap-2 rounded-full px-4 py-3 text-left text-base font-medium text-red-700 hover:bg-[#EFEAE0]"
-                >
-                  <UserIcon className="h-4 w-4" />
-                  <span>Sign out ({user.displayName?.split(' ')[0] || user.email})</span>
-                </button>
+                <>
+                  <Link
+                    to="/orders"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 rounded-full px-4 py-3 text-base font-medium text-[#0F3D2E] hover:bg-[#EFEAE0]"
+                  >
+                    <PackageCheck className="h-4 w-4" />
+                    <span>My Orders</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      void signOut();
+                    }}
+                    className="flex items-center gap-2 rounded-full px-4 py-3 text-left text-base font-medium text-red-700 hover:bg-[#EFEAE0]"
+                  >
+                    <UserIcon className="h-4 w-4" />
+                    <span>Sign out ({user.displayName?.split(' ')[0] || user.email})</span>
+                  </button>
+                </>
               ) : (
                 <Link
                   to="/login"
@@ -239,6 +280,8 @@ export const Navbar: React.FC = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>
   );
 };

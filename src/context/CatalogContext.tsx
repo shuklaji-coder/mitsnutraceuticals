@@ -29,6 +29,8 @@ export interface EnquirySubmission {
   organisation: string;
   contact: string;
   notes: string;
+  userId?: string;
+  userEmail?: string;
   items?: { id: string; name: string; categoryName: string; quantityNote: string }[];
   status: EnquiryStatus;
   createdAt: string;
