@@ -41,6 +41,9 @@ import { EDITORIAL_EASE } from '../components/MotionPrimitives';
 
 type AdminTab = 'overview' | 'products' | 'enquiries' | 'company' | 'firebase';
 
+const ADMIN_SESSION_KEY = 'mits_admin_session_v2';
+const ADMIN_PASSWORDS = ['Mits@2013', 'mits2013'];
+
 const DEFAULT_ADMIN_EMAILS = [
   'admin@mitsnutraceuticals.com',
   'info@mitsnutraceuticals.com',
@@ -90,13 +93,21 @@ export const AdminPage: React.FC = () => {
   } = useCatalog();
 
   const { user, loading: authLoading, signInWithGoogle, signInWithEmail, signOut } = useAuth();
+  const [localUnlocked, setLocalUnlocked] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [emailInput, setEmailInput] = useState('');
   const [passInput, setPassInput] = useState('');
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const isAuthorizedAdmin = Boolean(
-    user?.email && AUTHORIZED_ADMIN_EMAILS.includes(user.email.toLowerCase()),
+    localUnlocked ||
+      (user?.email && AUTHORIZED_ADMIN_EMAILS.includes(user.email.toLowerCase())),
   );
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -132,16 +143,43 @@ export const AdminPage: React.FC = () => {
 
   const handleEmailSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!emailInput.trim() || !passInput) {
-      setAuthError('Please enter your authorized admin email and password.');
+    const rawId = emailInput.trim().toLowerCase();
+    const rawPass = passInput.trim();
+    if (!rawId || !rawPass) {
+      setAuthError('Please enter admin username/email and password.');
       return;
     }
     setAuthError(null);
     setSigningIn(true);
+
+    const isAllowedLocalId =
+      rawId === 'admin' || AUTHORIZED_ADMIN_EMAILS.includes(rawId);
+    if (isAllowedLocalId && ADMIN_PASSWORDS.includes(rawPass)) {
+      if (rawId.includes('@')) {
+        try {
+          await signInWithEmail(rawId, rawPass);
+        } catch {
+          // Allow direct admin session unlock even when Firebase Email provider is not yet enabled
+        }
+      }
+      setLocalUnlocked(true);
+      try {
+        window.sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+      } catch {
+        // Ignore session storage errors
+      }
+      setSigningIn(false);
+      return;
+    }
+
     try {
-      await signInWithEmail(emailInput.trim(), passInput);
+      await signInWithEmail(rawId, rawPass);
     } catch (err) {
-      setAuthError(formatFirebaseAuthError(err));
+      setAuthError(
+        rawId.includes('@')
+          ? formatFirebaseAuthError(err)
+          : 'Invalid admin username or password.',
+      );
     } finally {
       setSigningIn(false);
     }
@@ -160,7 +198,15 @@ export const AdminPage: React.FC = () => {
   };
 
   const handleLock = () => {
-    void signOut();
+    setLocalUnlocked(false);
+    try {
+      window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    } catch {
+      // Ignore
+    }
+    if (user) {
+      void signOut();
+    }
   };
 
   const stats = useMemo(() => {
@@ -284,7 +330,7 @@ export const AdminPage: React.FC = () => {
     );
   }
 
-  if (!user || !isAuthorizedAdmin) {
+  if (!isAuthorizedAdmin) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0F3D2E] px-4 py-12 text-[#F7F4ED]">
         <motion.div
@@ -297,120 +343,113 @@ export const AdminPage: React.FC = () => {
             <BrandMark />
             <span className="inline-flex items-center gap-1 rounded-full bg-[#0F3D2E]/10 px-3 py-1 text-[11px] font-semibold text-[#0F3D2E]">
               <Lock className="h-3 w-3" />
-              Admin Auth
+              Admin Login
             </span>
           </div>
 
-          {user && !isAuthorizedAdmin ? (
-            <div className="mt-6">
-              <div className="flex items-center gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-                <ShieldAlert className="h-5 w-5 shrink-0 text-amber-700" />
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider">Access Restricted</p>
-                  <p className="mt-0.5 text-xs">
-                    Signed in as <strong>{user.email}</strong>, which is not in the authorized
-                    admin allowlist.
-                  </p>
-                </div>
-              </div>
+          <h1 className="mt-6 font-serif text-3xl font-normal tracking-tight text-[#14201B]">
+            Mits Admin Console
+          </h1>
+          <p className="mt-2 text-sm text-[#46544E]">
+            Sign in to manage products, categories, enquiries, and orders for{' '}
+            <span className="font-medium text-[#0F3D2E]">{firebaseConfig.projectId}</span>.
+          </p>
 
+          {user && !isAuthorizedAdmin && (
+            <div className="mt-4 flex items-center justify-between gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-amber-900">
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="h-4 w-4 shrink-0 text-amber-700" />
+                <p className="text-xs">
+                  Signed in as <strong>{user.email}</strong> (customer account).
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F3D2E] px-6 py-3 text-sm font-medium text-[#F7F4ED] shadow-sm transition-transform hover:-translate-y-0.5"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-900 px-2.5 py-1 text-[11px] font-semibold text-white"
               >
-                <LogOut className="h-4 w-4 text-[#B8934A]" />
-                <span>Sign Out &amp; Switch Account</span>
+                <LogOut className="h-3 w-3" />
+                <span>Switch</span>
               </button>
             </div>
-          ) : (
-            <>
-              <h1 className="mt-6 font-serif text-3xl font-normal tracking-tight text-[#14201B]">
-                Mits Admin Console
-              </h1>
-              <p className="mt-2 text-sm text-[#46544E]">
-                Sign in with an authorized administrator account for{' '}
-                <span className="font-medium text-[#0F3D2E]">{firebaseConfig.projectId}</span>.
-              </p>
-
-              <button
-                type="button"
-                disabled={signingIn}
-                onClick={() => void handleGoogleAdminSignIn()}
-                className="mt-6 flex w-full items-center justify-center gap-3 rounded-full border border-[#14201B]/15 bg-white px-5 py-3 text-sm font-semibold text-[#14201B] shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#0F3D2E] disabled:opacity-60"
-              >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="#4285F4"
-                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                  />
-                </svg>
-                <span>Continue with Google (Admin)</span>
-              </button>
-
-              <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#46544E]">
-                <span className="h-px flex-1 bg-[#14201B]/12" />
-                <span>or email sign in</span>
-                <span className="h-px flex-1 bg-[#14201B]/12" />
-              </div>
-
-              <form onSubmit={(e) => void handleEmailSignIn(e)} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
-                    Admin Email
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                    placeholder="admin@mitsnutraceuticals.com"
-                    className="mt-1.5 w-full rounded-[12px] border border-[#14201B]/15 bg-white px-4 py-2.5 text-sm focus:border-[#0F3D2E] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
-                    Password
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    value={passInput}
-                    onChange={(e) => setPassInput(e.target.value)}
-                    placeholder="Enter Firebase password"
-                    className="mt-1.5 w-full rounded-[12px] border border-[#14201B]/15 bg-white px-4 py-2.5 text-sm focus:border-[#0F3D2E] focus:outline-none"
-                  />
-                </div>
-
-                {authError && (
-                  <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-                    {authError}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={signingIn}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F3D2E] px-6 py-3 text-sm font-medium text-[#F7F4ED] shadow-sm transition-transform hover:-translate-y-0.5 disabled:opacity-60"
-                >
-                  <Unlock className="h-4 w-4 text-[#B8934A]" />
-                  <span>{signingIn ? 'Signing in...' : 'Sign In to Admin'}</span>
-                </button>
-              </form>
-            </>
           )}
+
+          <form onSubmit={(e) => void handleEmailSignIn(e)} className="mt-6 space-y-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                Admin Username or Email
+              </label>
+              <input
+                type="text"
+                required
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="admin@mitsnutraceuticals.com"
+                className="mt-1.5 w-full rounded-[12px] border border-[#14201B]/15 bg-white px-4 py-2.5 text-sm focus:border-[#0F3D2E] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#46544E]">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                value={passInput}
+                onChange={(e) => setPassInput(e.target.value)}
+                placeholder="Enter admin password"
+                className="mt-1.5 w-full rounded-[12px] border border-[#14201B]/15 bg-white px-4 py-2.5 text-sm focus:border-[#0F3D2E] focus:outline-none"
+              />
+            </div>
+
+            {authError && (
+              <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                {authError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={signingIn}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F3D2E] px-6 py-3 text-sm font-medium text-[#F7F4ED] shadow-sm transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+            >
+              <Unlock className="h-4 w-4 text-[#B8934A]" />
+              <span>{signingIn ? 'Signing in...' : 'Open Admin Panel'}</span>
+            </button>
+          </form>
+
+          <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#46544E]">
+            <span className="h-px flex-1 bg-[#14201B]/12" />
+            <span>or</span>
+            <span className="h-px flex-1 bg-[#14201B]/12" />
+          </div>
+
+          <button
+            type="button"
+            disabled={signingIn}
+            onClick={() => void handleGoogleAdminSignIn()}
+            className="flex w-full items-center justify-center gap-3 rounded-full border border-[#14201B]/15 bg-white px-5 py-2.5 text-xs font-semibold text-[#14201B] shadow-xs transition-all hover:border-[#0F3D2E] disabled:opacity-60"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+              />
+            </svg>
+            <span>Continue with Google (Admin)</span>
+          </button>
 
           <div className="mt-6 border-t border-[#14201B]/10 pt-4 text-center">
             <Link
