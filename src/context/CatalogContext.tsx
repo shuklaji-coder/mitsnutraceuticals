@@ -18,6 +18,7 @@ import {
   ProductCategoryId,
 } from '../data/mitsData';
 import { db, storage, trackAnalyticsEvent } from '../lib/firebase';
+import type { InvoiceData } from '../lib/invoicePdf';
 
 export type EnquiryStatus = 'new' | 'reviewed' | 'contacted' | 'archived';
 
@@ -31,6 +32,7 @@ export interface EnquirySubmission {
   notes: string;
   userId?: string;
   userEmail?: string;
+  invoiceData?: InvoiceData;
   items?: { id: string; name: string; categoryName: string; quantityNote: string }[];
   status: EnquiryStatus;
   createdAt: string;

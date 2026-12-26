@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  CheckCircle2,
   ShoppingCart,
   Trash2,
   ArrowRight,
@@ -17,8 +16,19 @@ import { useAuth } from '../context/AuthContext';
 import { useEnquiry } from '../context/EnquiryContext';
 import { useCatalog } from '../context/CatalogContext';
 import { EDITORIAL_EASE } from '../components/MotionPrimitives';
+import { OrderSuccessView } from '../components/OrderSuccessView';
+import type { InvoiceData } from '../lib/invoicePdf';
 
 type PaymentMethod = 'Cash on Delivery (COD)' | 'UPI / Online Payment';
+
+function createInvoiceNumber(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  return `MITS-${y}${m}${d}-${rand}`;
+}
 
 export const EnquiryPage: React.FC = () => {
   const prefersReduced = useReducedMotion();
@@ -36,11 +46,8 @@ export const EnquiryPage: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('Cash on Delivery (COD)');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [submittedOrder, setSubmittedOrder] = useState<{
-    name: string;
-    total: number;
-    paymentMethod: PaymentMethod;
-  } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedInvoice, setSubmittedInvoice] = useState<InvoiceData | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -59,19 +66,40 @@ export const EnquiryPage: React.FC = () => {
       return;
     }
     setError(null);
-    const orderTotal = subtotal;
+    setSubmitting(true);
+
+    const invoiceData: InvoiceData = {
+      invoiceNo: createInvoiceNumber(),
+      createdAt: new Date().toISOString(),
+      customerName: name.trim(),
+      phone: phone.trim(),
+      email: email.trim() || undefined,
+      address: `${address.trim()}, ${city.trim()} - ${pincode.trim()}`,
+      paymentMethod,
+      notes: notes.trim() || undefined,
+      subtotal,
+      items: items.map((i) => ({
+        name: i.product.name,
+        categoryName: i.product.categoryName,
+        packSize: i.product.packSize,
+        quantity: i.quantity,
+        price: i.product.price,
+        mrp: i.product.mrp,
+      })),
+    };
 
     await submitEnquiry({
       source: 'enquiry-cart',
       role: 'Customer Order',
-      name: name.trim(),
-      organisation: `${address.trim()}, ${city.trim()} - ${pincode.trim()}`,
-      contact: `${phone.trim()}${email.trim() ? ` · ${email.trim()}` : ''}`,
-      notes: `Payment: ${paymentMethod} | Order Total: ₹${orderTotal.toLocaleString(
+      name: invoiceData.customerName,
+      organisation: invoiceData.address,
+      contact: `${invoiceData.phone}${invoiceData.email ? ` · ${invoiceData.email}` : ''}`,
+      notes: `Invoice: ${invoiceData.invoiceNo} | Payment: ${paymentMethod} | Order Total: ₹${subtotal.toLocaleString(
         'en-IN',
       )} (${totalCount} items)${notes.trim() ? ` | Note: ${notes.trim()}` : ''}`,
       userId: user?.uid,
       userEmail: user?.email ?? undefined,
+      invoiceData,
       items: items.map((i) => ({
         id: i.product.id,
         name: i.product.name,
@@ -83,7 +111,9 @@ export const EnquiryPage: React.FC = () => {
     });
 
     clearItems();
-    setSubmittedOrder({ name: name.trim(), total: orderTotal, paymentMethod });
+    setSubmitting(false);
+    setSubmittedInvoice(invoiceData);
+    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
   };
 
   return (
@@ -95,68 +125,42 @@ export const EnquiryPage: React.FC = () => {
       className="pt-28 pb-24 sm:pt-36"
     >
       <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7A5C22]">
-              Checkout &amp; Delivery
-            </span>
-            <h1 className="mt-2 font-serif text-3xl font-normal text-[#14201B] sm:text-5xl">
-              Your Cart ({totalCount})
-            </h1>
-          </div>
-
-          {user && (
-            <div className="inline-flex items-center gap-2.5 self-start rounded-full border border-[#0F3D2E]/15 bg-white px-3.5 py-1.5 text-xs text-[#14201B] shadow-xs sm:self-auto">
-              {user.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt=""
-                  className="h-6 w-6 rounded-full object-cover"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <ShieldCheck className="h-4 w-4 text-[#0F3D2E]" />
-              )}
-              <span>
-                Signed in as{' '}
-                <strong className="font-semibold text-[#0F3D2E]">
-                  {user.displayName || user.email}
-                </strong>
+        {!submittedInvoice && (
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#7A5C22]">
+                Checkout &amp; Delivery
               </span>
+              <h1 className="mt-2 font-serif text-3xl font-normal text-[#14201B] sm:text-5xl">
+                Your Cart ({totalCount})
+              </h1>
             </div>
-          )}
-        </div>
 
-        {submittedOrder ? (
-          <div className="mt-8 rounded-[24px] border border-[#0F3D2E]/15 bg-white p-10 text-center shadow-xs">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-[#0F3D2E]" />
-            <h2 className="mt-4 font-serif text-3xl text-[#14201B]">
-              Order placed successfully!
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#46544E]">
-              Thank you, <strong className="text-[#14201B]">{submittedOrder.name}</strong>. Your
-              order of{' '}
-              <strong className="text-[#0F3D2E]">
-                ₹{submittedOrder.total.toLocaleString('en-IN')}
-              </strong>{' '}
-              ({submittedOrder.paymentMethod}) has been received. Our team will confirm dispatch
-              shortly.
-            </p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Link
-                to="/products"
-                className="rounded-full bg-[#0F3D2E] px-6 py-2.5 text-sm font-medium text-[#F7F4ED]"
-              >
-                Continue Shopping
-              </Link>
-              <Link
-                to="/"
-                className="rounded-full border border-[#14201B]/18 px-6 py-2.5 text-sm font-medium text-[#14201B]"
-              >
-                Back to Home
-              </Link>
-            </div>
+            {user && (
+              <div className="inline-flex items-center gap-2.5 self-start rounded-full border border-[#0F3D2E]/15 bg-white px-3.5 py-1.5 text-xs text-[#14201B] shadow-xs sm:self-auto">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt=""
+                    className="h-6 w-6 rounded-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <ShieldCheck className="h-4 w-4 text-[#0F3D2E]" />
+                )}
+                <span>
+                  Signed in as{' '}
+                  <strong className="font-semibold text-[#0F3D2E]">
+                    {user.displayName || user.email}
+                  </strong>
+                </span>
+              </div>
+            )}
           </div>
+        )}
+
+        {submittedInvoice ? (
+          <OrderSuccessView invoice={submittedInvoice} />
         ) : items.length === 0 ? (
           <div className="mt-8 rounded-[24px] border border-[#14201B]/10 bg-white p-10 text-center">
             <ShoppingCart className="mx-auto h-10 w-10 text-[#0F3D2E]/45" />
@@ -425,9 +429,10 @@ export const EnquiryPage: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full rounded-full bg-[#0F3D2E] py-3.5 text-sm font-semibold text-[#F7F4ED] shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#0A2A20]"
+                disabled={submitting}
+                className="w-full rounded-full bg-[#0F3D2E] py-3.5 text-sm font-semibold text-[#F7F4ED] shadow-sm transition-transform hover:-translate-y-0.5 hover:bg-[#0A2A20] disabled:opacity-60"
               >
-                Place Order · ₹{subtotal.toLocaleString('en-IN')}
+                {submitting ? 'Placing Order...' : `Place Order · ₹${subtotal.toLocaleString('en-IN')}`}
               </button>
             </form>
           </div>

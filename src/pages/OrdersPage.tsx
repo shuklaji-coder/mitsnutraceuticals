@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, PackageCheck, ShoppingBag } from 'lucide-react';
+import { ArrowRight, FileDown, PackageCheck, ShoppingBag } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
+import { downloadInvoicePdf } from '../lib/invoicePdf';
 import { EDITORIAL_EASE } from '../components/MotionPrimitives';
 
 const STATUS_BADGE: Record<string, string> = {
@@ -93,13 +94,25 @@ export const OrdersPage: React.FC = () => {
                       {new Date(order.createdAt).toLocaleString()} · {order.contact}
                     </p>
                   </div>
-                  <span
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize ${
-                      STATUS_BADGE[order.status] ?? STATUS_BADGE.new
-                    }`}
-                  >
-                    {order.status}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {order.invoiceData && (
+                      <button
+                        type="button"
+                        onClick={() => void downloadInvoicePdf(order.invoiceData!)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#0F3D2E]/20 bg-[#F7F4ED] px-3 py-1 text-xs font-semibold text-[#0F3D2E] hover:bg-[#DCE5DC]"
+                      >
+                        <FileDown className="h-3.5 w-3.5" />
+                        <span>Bill PDF</span>
+                      </button>
+                    )}
+                    <span
+                      className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize ${
+                        STATUS_BADGE[order.status] ?? STATUS_BADGE.new
+                      }`}
+                    >
+                      {order.status}
+                    </span>
+                  </div>
                 </div>
 
                 {order.organisation && (

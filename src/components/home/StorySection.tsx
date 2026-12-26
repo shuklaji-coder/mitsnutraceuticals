@@ -19,14 +19,9 @@ export const StorySection: React.FC = () => {
     restDelta: 0.001,
   });
 
-  const photoY = useTransform(smoothScroll, [0, 1], prefersReduced ? [0, 0] : [-30, 34]);
-  const photoScale = useTransform(
-    smoothScroll,
-    [0, 0.5, 1],
-    prefersReduced ? [1, 1, 1] : [1.08, 1.02, 1],
-  );
-  const sinceTextY = useTransform(smoothScroll, [0, 1], prefersReduced ? [0, 0] : [26, -22]);
-  const narrativeY = useTransform(smoothScroll, [0, 1], prefersReduced ? [0, 0] : [32, -16]);
+  const photoY = useTransform(smoothScroll, [0, 1], prefersReduced ? [0, 0] : [-18, 18]);
+  const sinceTextY = useTransform(smoothScroll, [0, 1], prefersReduced ? [0, 0] : [18, -14]);
+  const narrativeY = useTransform(smoothScroll, [0, 1], prefersReduced ? [0, 0] : [28, -14]);
 
   return (
     <section
@@ -38,37 +33,35 @@ export const StorySection: React.FC = () => {
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
           {/* Large Image with Scroll Parallax & "Since 2013" Editorial Overlay */}
           <ScrollFadeUp className="lg:col-span-7">
-            <div className="relative overflow-hidden rounded-[24px] border border-[#14201B]/10 shadow-[0_18px_52px_-20px_rgba(15,61,46,0.2)]">
-              <motion.div
-                style={{ y: photoY, scale: photoScale }}
-                className="will-change-transform"
-              >
-                <SmartImage
-                  src="/images/elderly.jpg"
-                  alt="Senior Indian man enjoying a warm breakfast with family"
-                  aspectClass="aspect-[4/4.6] sm:aspect-[16/11]"
-                />
-              </motion.div>
+            <motion.div
+              style={{ y: photoY }}
+              className="relative overflow-hidden rounded-[24px] border border-[#14201B]/10 shadow-[0_18px_52px_-20px_rgba(15,61,46,0.2)] will-change-transform"
+            >
+              <SmartImage
+                src="/images/since-2013.jpg"
+                alt="Mits Nutraceuticals Pvt. Ltd. — Since 2013, senior Indian grandfather enjoying a nutrition drink with family"
+                aspectClass="aspect-[1024/712]"
+              />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14201B]/78 via-[#14201B]/18 to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14201B]/68 via-transparent to-transparent"
               />
               <motion.div
                 style={{ y: sinceTextY }}
-                initial={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+                initial={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 'some' }}
                 transition={{ duration: prefersReduced ? 0 : 0.7, ease: EDITORIAL_EASE }}
-                className="absolute inset-x-0 bottom-0 p-6 will-change-transform sm:p-10"
+                className="absolute inset-x-0 bottom-0 p-5 will-change-transform sm:p-8"
               >
-                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#DCE5DC]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#DCE5DC]">
                   Vasai (W) · Palghar
                 </span>
-                <p className="mt-1 font-serif text-5xl font-normal tracking-tight text-[#F7F4ED] sm:text-6xl lg:text-7xl">
+                <p className="mt-1 font-serif text-4xl font-normal tracking-tight text-[#F7F4ED] sm:text-5xl lg:text-6xl">
                   Since 2013
                 </p>
               </motion.div>
-            </div>
+            </motion.div>
           </ScrollFadeUp>
 
           {/* Editorial Narrative */}

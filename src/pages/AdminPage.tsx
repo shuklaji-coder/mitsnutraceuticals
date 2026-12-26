@@ -25,12 +25,14 @@ import {
   X,
   RotateCcw,
   Activity,
+  FileDown,
 } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
 import { ProductEntryModal } from '../components/admin/ProductEntryModal';
 import { EnquiryStatus, useCatalog } from '../context/CatalogContext';
 import { CERTIFICATIONS, COMPANY_INFO, Product, QUALITY_STEPS } from '../data/mitsData';
 import { firebaseConfig } from '../lib/firebase';
+import { downloadInvoicePdf } from '../lib/invoicePdf';
 import { EDITORIAL_EASE } from '../components/MotionPrimitives';
 
 type AdminTab = 'overview' | 'products' | 'enquiries' | 'company' | 'firebase';
@@ -920,6 +922,16 @@ export const AdminPage: React.FC = () => {
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2">
+                          {enq.invoiceData && (
+                            <button
+                              type="button"
+                              onClick={() => void downloadInvoicePdf(enq.invoiceData!)}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#0F3D2E]/20 bg-[#F7F4ED] px-3 py-1.5 text-xs font-semibold text-[#0F3D2E] hover:bg-[#DCE5DC]"
+                            >
+                              <FileDown className="h-3.5 w-3.5" />
+                              <span>Bill PDF</span>
+                            </button>
+                          )}
                           <select
                             value={enq.status}
                             onChange={(e) =>
